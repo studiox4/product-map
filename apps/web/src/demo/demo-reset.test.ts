@@ -37,5 +37,5 @@ describe('demo zero-persistence (G1)', () => {
     await seedDemo(b.db, markdownToTiptap, stubHash);
     expect((await b.db.select().from(features)).length).toBe(baseline);
     await b.client.close();
-  });
+  }, 60_000); // boots and seeds two PGlite instances; same allowance as demo-runtime
 });
