@@ -11,7 +11,7 @@
   "dependencies": {
     "@ai-sdk/amazon-bedrock": "4.0.116",
     "@aws-sdk/credential-providers": "3.1067.0",
-    "@hono/node-server": "^1.13.7",
+    "@hono/node-server": "^1.19.20",
     "@hono/zod-validator": "^0.4.2",
     "@joplin/turndown-plugin-gfm": "^1.0.61",
     "@node-rs/argon2": "2.0.2",
@@ -32,11 +32,11 @@
     "@tiptap/starter-kit": "^2.10.3",
     "ai": "6.0.202",
     "archiver": "^7.0.1",
-    "drizzle-orm": "^0.38.2",
-    "hono": "^4.6.14",
+    "drizzle-orm": "^0.45.4",
+    "hono": "^4.13.28",
     "marked": "^15.0.4",
-    "nanoid": "^5.0.9",
-    "nodemailer": "9.0.1",
+    "nanoid": "^5.1.16",
+    "nodemailer": "10.6.11",
     "pg": "^8.13.1",
     "turndown": "^7.2.0",
     "zod": "^3.24.1"
@@ -48,9 +48,9 @@
     "@types/nodemailer": "8.0.1",
     "@types/pg": "^8.11.10",
     "@types/turndown": "^5.0.5",
-    "adm-zip": "^0.5.16",
+    "adm-zip": "^0.7.2",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
-    "vitest": "^2.1.8"
+    "vitest": "^4.1.12"
   }
 }
