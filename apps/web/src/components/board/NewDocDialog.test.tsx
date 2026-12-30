@@ -127,7 +127,7 @@ describe('NewDocDialog', () => {
     // hint text comes from the template description
     expect(screen.getByText('A shorter PRD.')).toBeTruthy();
 
-    const defaultRadio = screen.getByRole('radio', { name: /Standard PRD Default/ });
+    const defaultRadio = screen.getByRole('radio', { name: /Standard PRD\s*Default/ });
     expect(defaultRadio.getAttribute('aria-checked')).toBe('true');
   });
 
