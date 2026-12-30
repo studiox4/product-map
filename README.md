@@ -90,6 +90,16 @@ PORT=3411                                           # api port (default shown)
 
 Generate a strong secret with `openssl rand -hex 32`.
 
+### Quick login for local testing
+
+Start the app with `QUICK_LOGIN=1` to list every active user on the login page and sign in as any of them with one press, no password:
+
+```bash
+QUICK_LOGIN=1 pnpm dev
+```
+
+New accounts from Settings → Users show up in the list too. It is off by default. The API ignores the flag when `NODE_ENV=production` or when `DATABASE_URL` is not on localhost, and only answers requests addressed to localhost. Production web builds leave the list out.
+
 ### Scripts
 
 | Command | What it does |

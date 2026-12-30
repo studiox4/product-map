@@ -1,11 +1,19 @@
 import { Hono } from 'hono';
+import { createMiddleware } from 'hono/factory';
 import { zValidator } from '@hono/zod-validator';
 import { getCookie } from 'hono/cookie';
-import { eq, sql } from 'drizzle-orm';
-import { registerInput, loginInput, changePasswordInput, USER_COLORS } from '@productmap/shared';
-import { users } from '@productmap/db/schema';
+import { and, asc, eq, isNull, sql } from 'drizzle-orm';
+import {
+  registerInput,
+  loginInput,
+  quickLoginInput,
+  changePasswordInput,
+  USER_COLORS,
+  type QuickLoginUser,
+} from '@productmap/shared';
+import { memberships, projects, users } from '@productmap/db/schema';
 import { db } from '../db';
-import { config } from '../config';
+import { config, isLoopbackHost } from '../config';
 import { hashPassword, verifyPassword } from '../lib/auth/password';
 import { setAuthCookies, setAccessCookie, clearAuthCookies, REFRESH_COOKIE } from '../lib/auth/cookies';
 import { verifyRefresh } from '../lib/auth/tokens';
@@ -24,6 +32,16 @@ const credLimiter = new RateLimiter({ max: 30, windowMs: 60_000 });
 const refreshLimiter = new RateLimiter({ max: 120, windowMs: 60_000 });
 const badInput = (result: { success: boolean; error?: { issues: unknown } }, c: any) =>
   result.success ? undefined : c.json({ error: 'validation', issues: result.error!.issues }, 400);
+
+// Quick login has no password check, so both routes answer 404 unless the flag is
+// on (config refuses it in production and on non-local databases) AND the request
+// was addressed to this machine.
+const quickLoginGate = createMiddleware(async (c, next) => {
+  if (!config.quickLogin || !isLoopbackHost(new URL(c.req.url).hostname)) {
+    return c.json({ error: 'not_found' }, 404);
+  }
+  await next();
+});
 
 export const authRoutes = new Hono<AuthEnv>()
   .use('*', async (c, next) => {
@@ -61,6 +79,39 @@ export const authRoutes = new Hono<AuthEnv>()
     const passwordOk = await verifyPassword(hashToCheck, password);
     const ok = row && row.isActive && passwordOk;
     if (!ok) return c.json({ error: 'invalid_credentials' }, 401);
+    await setAuthCookies(c, row);
+    return c.json(publicUser(row));
+  })
+  .use('/quick-login', quickLoginGate)
+  .get('/quick-login', async (c) => {
+    const rows = await db
+      .select({
+        id: users.id,
+        name: users.name,
+        color: users.color,
+        role: users.role,
+        projectName: projects.name,
+        projectRole: memberships.role,
+      })
+      .from(users)
+      .leftJoin(memberships, eq(memberships.userId, users.id))
+      .leftJoin(projects, and(eq(projects.id, memberships.projectId), isNull(projects.archivedAt)))
+      .where(eq(users.isActive, true))
+      .orderBy(asc(users.createdAt), asc(users.id), asc(projects.name));
+    const byId = new Map<string, QuickLoginUser>();
+    for (const { projectName, projectRole, ...user } of rows) {
+      const entry = byId.get(user.id) ?? { ...user, projects: [] };
+      if (projectName !== null && projectRole !== null) {
+        entry.projects.push({ name: projectName, role: projectRole });
+      }
+      byId.set(user.id, entry);
+    }
+    return c.json([...byId.values()]);
+  })
+  .post('/quick-login', zValidator('json', quickLoginInput, badInput), async (c) => {
+    const { userId } = c.req.valid('json');
+    const [row] = await db.select().from(users).where(eq(users.id, userId));
+    if (!row || !row.isActive) return c.json({ error: 'invalid_credentials' }, 401);
     await setAuthCookies(c, row);
     return c.json(publicUser(row));
   })

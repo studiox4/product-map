@@ -32,6 +32,7 @@ export default defineConfig({
     {
       command: 'pnpm --filter @productmap/api dev',
       url: 'http://localhost:3411/api/healthz',
+      env: { QUICK_LOGIN: '1' },
       reuseExistingServer: !process.env.CI,
     },
     {

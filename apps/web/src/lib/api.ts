@@ -25,6 +25,7 @@ import type {
   NotificationPrefs,
   OverviewResponse,
   Project,
+  QuickLoginUser,
   UnreadCount,
   User,
 } from '@productmap/shared';
@@ -1766,6 +1767,20 @@ export function useLogin() {
   return useMutation({
     mutationFn: (input: { email: string; password: string }) =>
       fetchJson<User>('/api/auth/login', { method: 'POST', body: JSON.stringify(input) }),
+  });
+}
+/** Users offered for quick login; errors with 404 unless the API runs with QUICK_LOGIN on. */
+export function useQuickLoginUsers() {
+  return useQuery({
+    queryKey: ['quick-login'],
+    queryFn: () => fetchJson<QuickLoginUser[]>('/api/auth/quick-login'),
+    retry: false,
+  });
+}
+export function useQuickLogin() {
+  return useMutation({
+    mutationFn: (userId: string) =>
+      fetchJson<User>('/api/auth/quick-login', { method: 'POST', body: JSON.stringify({ userId }) }),
   });
 }
 export function useRegister() {

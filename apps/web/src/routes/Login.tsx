@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
+import type { User } from '@productmap/shared';
 import { useLogin, apiErrorMessage } from '@/lib/api';
 import { Button, Input, Label } from '@productmap/ui';
 import { appRoutes } from '@/lib/routes';
+import { QuickLogin } from '@/components/QuickLogin';
 
 /** Only honor same-origin path redirects (leading single slash) — never an absolute/protocol URL. */
 export function safeNext(next: string | null): string {
@@ -21,11 +23,17 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
 
+  async function onSignedIn(user: User) {
+    qc.setQueryData(['me'], user);
+    await qc.invalidateQueries();
+    navigate(next);
+  }
+
   function onSubmit(e: FormEvent) {
     e.preventDefault();
     setError('');
     login.mutate({ email, password }, {
-      onSuccess: async (user) => { qc.setQueryData(['me'], user); await qc.invalidateQueries(); navigate(next); },
+      onSuccess: onSignedIn,
       onError: (err) => setError(apiErrorMessage(err, 'Invalid email or password.')),
     });
   }
@@ -40,6 +48,8 @@ export default function Login() {
         <Button type="submit" disabled={login.isPending} className="w-full">Sign in</Button>
       </form>
       <p className="mt-4 text-sm text-muted-foreground">No account? <a href={`/register${next !== appRoutes.dashboard ? `?next=${encodeURIComponent(next)}` : ''}`} className="text-action">Register</a></p>
+      {/* Dropped from production builds; the API also refuses it there. */}
+      {import.meta.env.DEV && <QuickLogin onSignedIn={onSignedIn} />}
     </div>
   );
 }
