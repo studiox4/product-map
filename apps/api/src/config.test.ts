@@ -120,3 +120,47 @@ describe('loadConfig — mail', () => {
     expect(cfg.mail).toMatchObject({ kind: 'smtp', port: 587 });
   });
 });
+
+describe('loadConfig — quick login', () => {
+  const LOCAL = 'postgres://localhost:5432/productmap';
+
+  function quickLogin(vars: { flag?: string; nodeEnv?: string; databaseUrl?: string }) {
+    vi.stubEnv('AUTH_SECRET', 'secret');
+    vi.stubEnv('QUICK_LOGIN', vars.flag);
+    vi.stubEnv('NODE_ENV', vars.nodeEnv);
+    vi.stubEnv('DATABASE_URL', vars.databaseUrl);
+    return loadConfig().quickLogin;
+  }
+
+  it('is off by default', () => {
+    expect(quickLogin({ databaseUrl: LOCAL })).toBe(false);
+    expect(quickLogin({ flag: '', databaseUrl: LOCAL })).toBe(false);
+    expect(quickLogin({ flag: '0', databaseUrl: LOCAL })).toBe(false);
+  });
+
+  it('turns on with the flag and a local database', () => {
+    expect(quickLogin({ flag: '1', databaseUrl: LOCAL })).toBe(true);
+    expect(quickLogin({ flag: 'true', databaseUrl: 'postgres://me:pw@127.0.0.1/productmap' })).toBe(true);
+    expect(quickLogin({ flag: '1' })).toBe(true); // unset → the localhost default
+  });
+
+  it('stays off in production, and says why', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(quickLogin({ flag: '1', nodeEnv: 'production', databaseUrl: LOCAL })).toBe(false);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('QUICK_LOGIN ignored'));
+    warn.mockRestore();
+  });
+
+  it.each([
+    'postgres://u:p@ep-example.us-east-2.aws.neon.tech/db?sslmode=require',
+    'postgres://localhost.example.com/db',
+    'postgres://localhost/db?host=db.example.com', // node-postgres honors ?host=
+    'postgres:///db', // host comes from PGHOST
+    'not a url',
+    '',
+  ])('stays off when the database is not on this machine, even without NODE_ENV: %s', (databaseUrl) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(quickLogin({ flag: '1', databaseUrl })).toBe(false);
+    warn.mockRestore();
+  });
+});

@@ -8,6 +8,8 @@ export interface Project { id: string; name: string; slug: string; vision: strin
 export type MemberRole = MemberRoleConst;
 export interface Membership { userId: string; projectId: string; role: MemberRole; createdAt: string; }
 export interface User { id: string; name: string; color: string; role: 'admin' | 'member'; createdAt?: string; }
+/** One row of the local-only quick login list (GET /api/auth/quick-login). */
+export interface QuickLoginUser extends User { projects: { name: string; role: MemberRole }[]; }
 export type VoteValue = 1 | -1;
 export interface VoteSummary { score: number; boosts: number; cools: number; myVote: VoteValue | 0; }
 export interface Feature extends VoteSummary {

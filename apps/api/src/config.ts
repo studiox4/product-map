@@ -40,9 +40,36 @@ export interface AppConfig {
   appUrl: string;
   /** null when no mail backend is configured → invites are link-only (air-gapped fallback). */
   mail: MailConfig | null;
+  /** Local testing only: passwordless sign-in as any active user (see quickLoginBlocker). */
+  quickLogin: boolean;
 }
 
 const bool = (v: string | undefined) => v === 'true' || v === '1';
+
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+/** True for a URL hostname that can only mean this machine. */
+export const isLoopbackHost = (hostname: string): boolean => LOOPBACK_HOSTS.has(hostname);
+
+/**
+ * Why QUICK_LOGIN must stay off here, or null when it is safe. Quick login skips
+ * the password, so it needs more than the flag: a deployment that never set
+ * NODE_ENV is still refused because its database is not on this machine.
+ * Anything unrecognized counts as not local.
+ */
+function quickLoginBlocker(isProd: boolean): string | null {
+  if (isProd) return 'NODE_ENV is production';
+  const databaseUrl = env('DATABASE_URL');
+  if (databaseUrl === undefined) return null; // index.ts defaults to localhost
+  try {
+    const url = new URL(databaseUrl);
+    // node-postgres lets a ?host= parameter override the URL's own host.
+    if (isLoopbackHost(url.hostname) && !url.searchParams.has('host')) return null;
+  } catch {
+    // Unparseable → fall through to refused.
+  }
+  return 'DATABASE_URL is not on localhost';
+}
 
 /** Build config from the current environment. Never throws (dev gets a fallback secret). */
 export function loadConfig(): AppConfig {
@@ -82,6 +109,10 @@ export function loadConfig(): AppConfig {
         }
       : null;
 
+  const quickLoginRequested = bool(env('QUICK_LOGIN'));
+  const blocker = quickLoginRequested ? quickLoginBlocker(isProd) : null;
+  if (blocker) console.warn(`[config] QUICK_LOGIN ignored: ${blocker}.`);
+
   return {
     isProd,
     authSecret,
@@ -91,6 +122,7 @@ export function loadConfig(): AppConfig {
     refreshTtlSec: 30 * 24 * 60 * 60,
     appUrl: env('APP_URL') ?? 'http://localhost:5173',
     mail,
+    quickLogin: quickLoginRequested && !blocker,
   };
 }
 

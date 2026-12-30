@@ -207,6 +207,10 @@ export const loginInput = z.object({
   password: z.string().min(1).max(200),
 });
 
+export const quickLoginInput = z.object({
+  userId: z.string().uuid(),
+});
+
 export const changePasswordInput = z.object({
   currentPassword: z.string().min(1).max(200),
   newPassword: password,
