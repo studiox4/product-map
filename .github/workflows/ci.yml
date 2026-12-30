@@ -66,8 +66,7 @@ jobs:
 
   e2e:
     name: End-to-end (Playwright)
-    # The locked Playwright has no browsers for ubuntu-26.04 (now ubuntu-latest).
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     services:
       postgres:
         image: postgres:16
