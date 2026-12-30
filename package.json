@@ -12,10 +12,10 @@
     "db:reset": "pnpm --filter @productmap/db reset"
   },
   "devDependencies": {
-    "@playwright/test": "^1.49.0",
-    "concurrently": "^9.1.0",
+    "@playwright/test": "^1.66.1",
+    "concurrently": "^9.2.5",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
-    "vitest": "^2.1.8"
+    "vitest": "^4.1.12"
   }
 }
