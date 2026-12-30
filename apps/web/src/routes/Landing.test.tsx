@@ -46,13 +46,22 @@ function feature(overrides: Partial<OverviewResponse['features'][number]> & { id
   };
 }
 
+function daysAgo(n: number): string {
+  return new Date(Date.now() - n * 24 * 60 * 60 * 1000).toISOString();
+}
+
+/** yyyy-MM-dd, n days from today. Keeps the fixture's timeline spanning "today". */
+function dayFromNow(n: number): string {
+  return daysAgo(-n).slice(0, 10);
+}
+
 const fixture: OverviewResponse = {
   project: product,
   features: [
-    feature({ id: 'f1', title: 'Rich markdown editor', horizon: 'now', status: 'in_progress', startDate: '2026-06-01', endDate: '2026-06-20', sortOrder: 0 }),
-    feature({ id: 'f2', title: 'Now-next-later board', horizon: 'now', status: 'in_progress', startDate: '2026-06-05', endDate: '2026-06-25', sortOrder: 1 }),
-    feature({ id: 'f3', title: 'Gantt roadmap', horizon: 'next', status: 'planned', startDate: '2026-07-01', endDate: '2026-07-21', sortOrder: 0 }),
-    feature({ id: 'f4', title: 'AI doc drafting', horizon: 'next', status: 'planned', startDate: '2026-07-10', endDate: '2026-07-30', sortOrder: 1 }),
+    feature({ id: 'f1', title: 'Rich markdown editor', horizon: 'now', status: 'in_progress', startDate: dayFromNow(-14), endDate: dayFromNow(5), sortOrder: 0 }),
+    feature({ id: 'f2', title: 'Now-next-later board', horizon: 'now', status: 'in_progress', startDate: dayFromNow(-10), endDate: dayFromNow(10), sortOrder: 1 }),
+    feature({ id: 'f3', title: 'Gantt roadmap', horizon: 'next', status: 'planned', startDate: dayFromNow(16), endDate: dayFromNow(36), sortOrder: 0 }),
+    feature({ id: 'f4', title: 'AI doc drafting', horizon: 'next', status: 'planned', startDate: dayFromNow(25), endDate: dayFromNow(45), sortOrder: 1 }),
     feature({ id: 'f5', title: 'Comments & review', horizon: 'later', sortOrder: 0 }),
     feature({ id: 'f6', title: 'Up/down voting', horizon: 'later', sortOrder: 1 }),
     feature({ id: 'f7', title: 'Realtime collaboration (Yjs)', horizon: 'later', sortOrder: 2 }),
@@ -63,10 +72,6 @@ const fixture: OverviewResponse = {
     { kind: 'missing_dates', featureId: 'f8', title: 'ECS deployment' },
   ],
 };
-
-function daysAgo(n: number): string {
-  return new Date(Date.now() - n * 24 * 60 * 60 * 1000).toISOString();
-}
 
 function activityItem(id: string, createdAt: string): WorkspaceActivityItem {
   return {
