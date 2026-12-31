@@ -50,11 +50,14 @@ export function IdeaByline({
 function PitchBlock({ idea }: { idea: IdeaWithVotes }) {
   const navigate = useNavigate();
   const createPitch = useCreatePitch();
+  const canEdit = useCanEdit();
   const pitch = idea.pitchDoc;
   // Full doc fetch drives the word count on the card (meta carries none) and
   // doubles as a prefetch so opening the editor feels instant.
   const docQuery = useDocument(pitch?.id ?? '');
   const words = docQuery.data ? countWords(docQuery.data.contentJson) : null;
+
+  if (!pitch && !canEdit) return <p className="text-sm text-muted-ink">No pitch yet.</p>;
 
   if (!pitch) {
     return (
@@ -202,7 +205,7 @@ export function IdeaDetailPane({ idea, onPromote }: IdeaDetailPaneProps) {
           id="idea-source"
           readOnly={!canEdit}
           value={draftSource}
-          placeholder="sales call, support ticket, hallway chat…"
+          placeholder={canEdit ? 'sales call, support ticket, hallway chat…' : 'Not recorded'}
           onChange={(e) => setDraftSource(e.target.value)}
           onBlur={() => {
             const next = draftSource.trim();
@@ -222,7 +225,11 @@ export function IdeaDetailPane({ idea, onPromote }: IdeaDetailPaneProps) {
           id="idea-summary"
           readOnly={!canEdit}
           value={draftBody}
-          placeholder="One or two lines on what this is — the pitch doc carries the full story."
+          placeholder={
+            canEdit
+              ? 'One or two lines on what this is — the pitch doc carries the full story.'
+              : 'No summary yet.'
+          }
           className="min-h-24 rounded-xl text-sm leading-6"
           onChange={(e) => setDraftBody(e.target.value)}
           onBlur={() => {

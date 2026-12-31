@@ -186,3 +186,15 @@ describe('Dashboard', () => {
     expect(await screen.findByRole('button', { name: 'Restore Archived Alpha' })).toBeTruthy();
   });
 });
+
+describe('Archived projects by role', () => {
+  it('only an owner can restore or delete one', async () => {
+    archivedPayload = [
+      { id: 'pa', name: 'Archived Alpha', slug: 'archived-alpha', vision: '', aboutMd: '', role: 'viewer' } as Project,
+    ];
+    renderDashboard();
+    const section = await screen.findByTestId('archived-projects');
+    expect(within(section).getByText('Archived Alpha')).toBeTruthy();
+    expect(within(section).queryByRole('button')).toBeNull();
+  });
+});

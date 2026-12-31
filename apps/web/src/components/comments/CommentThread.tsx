@@ -11,6 +11,8 @@ export interface CommentThreadProps {
   thread: Thread;
   /** Current user id — gates the edit/delete menu to own comments. */
   meId: string | null;
+  /** Hides every action, for people who can read the thread but not write in it. */
+  readOnly?: boolean;
   onReply: (body: string) => void;
   onResolve: (resolved: boolean) => void;
   onEdit: (commentId: string, body: string) => void;
@@ -111,6 +113,7 @@ function CommentItem({
 export function CommentThread({
   thread,
   meId,
+  readOnly = false,
   onReply,
   onResolve,
   onEdit,
@@ -128,26 +131,28 @@ export function CommentThread({
     >
       <CommentItem
         comment={thread}
-        isOwn={thread.authorId === meId}
+        isOwn={!readOnly && thread.authorId === meId}
         onEdit={(body) => onEdit(thread.id, body)}
         onDelete={() => onDelete(thread.id)}
       />
 
-      <div className="mt-1.5 flex items-center gap-1 pl-[30px]">
+      <div className="mt-1.5 flex items-center gap-1 pl-[30px] empty:hidden">
         {resolved ? (
           <>
             <span className="inline-flex items-center gap-1 rounded-full bg-sage-soft px-2.5 py-0.5 text-xs font-medium text-sage">
               <Check className="h-3 w-3" aria-hidden />
               Resolved
             </span>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-7 rounded-full px-2.5 text-xs text-sage hover:bg-sage-soft hover:text-sage"
-              onClick={() => onResolve(false)}
-            >
-              Reopen
-            </Button>
+            {!readOnly ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 rounded-full px-2.5 text-xs text-sage hover:bg-sage-soft hover:text-sage"
+                onClick={() => onResolve(false)}
+              >
+                Reopen
+              </Button>
+            ) : null}
             {onLogDecision ? (
               <Button
                 variant="ghost"
@@ -165,7 +170,7 @@ export function CommentThread({
               </Button>
             ) : null}
           </>
-        ) : (
+        ) : readOnly ? null : (
           <>
             <Button
               variant="ghost"
@@ -194,7 +199,7 @@ export function CommentThread({
             <CommentItem
               key={reply.id}
               comment={reply}
-              isOwn={reply.authorId === meId}
+              isOwn={!readOnly && reply.authorId === meId}
               onEdit={(body) => onEdit(reply.id, body)}
               onDelete={() => onDelete(reply.id)}
             />

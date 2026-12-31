@@ -76,28 +76,30 @@ function ArchivedProjects() {
             className="flex items-center justify-between gap-4 rounded-xl border border-border bg-surface px-4 py-3"
           >
             <span className="font-medium text-ink">{p.name}</span>
-            <div className="flex items-center gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={restore.isPending}
-                onClick={() => handleRestore(p.id, p.name)}
-                aria-label={`Restore ${p.name}`}
-              >
-                <RotateCcw className="mr-1.5 h-3.5 w-3.5" aria-hidden />
-                Restore
-              </Button>
-              <Button
-                size="sm"
-                variant="destructive"
-                disabled={purge.isPending}
-                onClick={() => handlePurge(p.id, p.name)}
-                aria-label={`Delete ${p.name} permanently`}
-              >
-                <Trash2 className="mr-1.5 h-3.5 w-3.5" aria-hidden />
-                Delete permanently
-              </Button>
-            </div>
+            {p.role === 'owner' ? (
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={restore.isPending}
+                  onClick={() => handleRestore(p.id, p.name)}
+                  aria-label={`Restore ${p.name}`}
+                >
+                  <RotateCcw className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+                  Restore
+                </Button>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  disabled={purge.isPending}
+                  onClick={() => handlePurge(p.id, p.name)}
+                  aria-label={`Delete ${p.name} permanently`}
+                >
+                  <Trash2 className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+                  Delete permanently
+                </Button>
+              </div>
+            ) : null}
           </li>
         ))}
       </ul>

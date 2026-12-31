@@ -5,6 +5,7 @@ import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import WorkspaceTab from './WorkspaceTab';
+import { AuthProvider } from '@/lib/auth';
 import { ProjectProvider } from '@/lib/project';
 
 const TEST_PROJECT_ID = 'p1';
@@ -41,7 +42,12 @@ const product = {
 let productPatch: unknown = null;
 let resetCalls = 0;
 
+let meRole: 'admin' | 'member' = 'admin';
+
 const server = setupServer(
+  http.get('/api/auth/me', () =>
+    HttpResponse.json({ id: 'u1', name: 'Ada', color: '#2b557e', role: meRole }),
+  ),
   http.get('/api/projects', () =>
     HttpResponse.json([{ id: TEST_PROJECT_ID, name: 'Test Project', vision: '', aboutMd: '', role: 'owner' }]),
   ),
@@ -63,6 +69,7 @@ beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 beforeEach(() => {
   productPatch = null;
   resetCalls = 0;
+  meRole = 'admin';
   localStorage.clear();
 });
 afterEach(() => {
@@ -75,9 +82,11 @@ function renderTab() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      <ProjectProvider>
-        <WorkspaceTab />
-      </ProjectProvider>
+      <AuthProvider>
+        <ProjectProvider>
+          <WorkspaceTab />
+        </ProjectProvider>
+      </AuthProvider>
     </QueryClientProvider>,
   );
 }
@@ -132,5 +141,49 @@ describe('WorkspaceTab', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(resetCalls).toBe(0);
+  });
+});
+
+describe('WorkspaceTab by role', () => {
+  function asMember(role: 'owner' | 'editor' | 'viewer') {
+    meRole = 'member';
+    server.use(
+      http.get('/api/projects', () =>
+        HttpResponse.json([
+          { id: TEST_PROJECT_ID, name: 'Test Project', vision: '', aboutMd: '', role },
+        ]),
+      ),
+    );
+  }
+  const readOnly = (name: string) =>
+    (screen.getByRole('textbox', { name }) as HTMLInputElement).readOnly;
+
+  it('an owner can change the name and vision, but not reset the install', async () => {
+    asMember('owner');
+    renderTab();
+    await screen.findByRole('textbox', { name: 'Product name' });
+    expect(readOnly('Product name')).toBe(false);
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Reset demo data' })).toBeNull();
+  });
+
+  it('an editor reads the name and vision, and can still make links', async () => {
+    asMember('editor');
+    renderTab();
+    await screen.findByRole('textbox', { name: 'Product name' });
+    expect(readOnly('Product name')).toBe(true);
+    expect(readOnly('Vision')).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Create share link' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Create intake link' })).toBeTruthy();
+  });
+
+  it('a viewer can export, and nothing else', async () => {
+    asMember('viewer');
+    renderTab();
+    expect(await screen.findByRole('link', { name: /export workspace/i })).toBeTruthy();
+    expect(readOnly('Product name')).toBe(true);
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('checkbox')).toBeNull();
   });
 });

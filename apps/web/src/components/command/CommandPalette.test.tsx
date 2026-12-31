@@ -240,6 +240,26 @@ describe('CommandPalette', () => {
   });
 });
 
+describe('CommandPalette for a viewer', () => {
+  it('finds and opens things, with no create, move or vote commands', async () => {
+    server.use(
+      http.get('/api/projects', () =>
+        HttpResponse.json([
+          { id: TEST_PROJECT_ID, name: 'Test Project', vision: '', aboutMd: '', role: 'viewer' },
+        ]),
+      ),
+    );
+    renderHarness(['/app/features/f1']);
+    await screen.findByText('feature page');
+    await openPalette();
+    expect(await screen.findByText('Feature: Rich markdown editor')).toBeTruthy();
+    expect(screen.getByText('Overview')).toBeTruthy();
+    for (const text of [/^New feature in/, /^New idea/, /^New doc/, /^Move to/, 'Mark shipped', 'Boost', 'Cool']) {
+      expect(screen.queryByText(text)).toBeNull();
+    }
+  });
+});
+
 describe('recents store', () => {
   it('dedupes by kind+id and caps at 5, most recent first', () => {
     for (let i = 1; i <= 6; i++) {

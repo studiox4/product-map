@@ -82,3 +82,42 @@ describe('Editor', () => {
     expect(JSON.stringify(json)).toContain('Streaming title');
   });
 });
+
+describe('Editor when read-only', () => {
+  it('shows the document without editing, AI or saving', async () => {
+    const onChange = vi.fn();
+    const toggleDoc = {
+      type: 'doc',
+      content: [
+        {
+          type: 'toggle',
+          attrs: { open: true },
+          content: [
+            { type: 'toggleSummary', content: [{ type: 'text', text: 'Details' }] },
+            {
+              type: 'toggleContent',
+              content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hidden part' }] }],
+            },
+          ],
+        },
+      ],
+    };
+    render(
+      <Editor
+        {...baseProps}
+        onChange={onChange}
+        initialContent={toggleDoc}
+        aiEnabled={true}
+        editable={false}
+      />,
+    );
+    await waitFor(() => expect(document.querySelector('.ProseMirror')).toBeTruthy());
+    expect(document.querySelector('.ProseMirror')!.getAttribute('contenteditable')).toBe('false');
+    expect(screen.queryByText('Draft with AI')).toBeNull();
+
+    // A section can still be opened and closed. That must not try to save.
+    fireEvent.click(await screen.findByRole('button', { name: 'Collapse section' }));
+    expect(await screen.findByRole('button', { name: 'Expand section' })).toBeTruthy();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});

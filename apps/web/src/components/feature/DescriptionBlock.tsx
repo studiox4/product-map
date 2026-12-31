@@ -4,6 +4,7 @@ import DOMPurify from 'dompurify';
 import { toast } from 'sonner';
 import type { FeatureWithDocs } from '@productmap/shared';
 import { useUpdateFeature } from '@/lib/api';
+import { useCanEdit } from '@/lib/project';
 import { Button, Textarea } from '@productmap/ui';
 
 const proseClass =
@@ -18,6 +19,7 @@ const proseClass =
 /** Soft-wash card with markdown-lite description editing (textarea ⇄ rendered markdown). */
 export function DescriptionBlock({ feature }: { feature: FeatureWithDocs }) {
   const updateFeature = useUpdateFeature();
+  const canEdit = useCanEdit();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(feature.descriptionMd);
 
@@ -47,7 +49,7 @@ export function DescriptionBlock({ feature }: { feature: FeatureWithDocs }) {
     <section className="rounded-2xl bg-panel p-6" aria-label="Description">
       <div className="flex items-center justify-between">
         <h2 className="font-display text-sm font-semibold text-ink">Description</h2>
-        {!editing ? (
+        {canEdit && !editing ? (
           <Button variant="ghost" size="sm" className="rounded-full" onClick={startEditing}>
             Edit
           </Button>
@@ -67,6 +69,8 @@ export function DescriptionBlock({ feature }: { feature: FeatureWithDocs }) {
         ) : feature.descriptionMd ? (
           // eslint-disable-next-line react/no-danger -- sanitized via DOMPurify above
           <div className={proseClass} dangerouslySetInnerHTML={{ __html: html }} />
+        ) : !canEdit ? (
+          <p className="text-sm text-muted-ink">No description yet.</p>
         ) : (
           <button
             type="button"

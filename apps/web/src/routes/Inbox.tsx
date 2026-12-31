@@ -60,7 +60,7 @@ export default function Inbox() {
   // ⌘K "New idea…" deep link: /inbox?new=1 opens the capture dialog once.
   useEffect(() => {
     if (searchParams.get('new')) {
-      setNewOpen(true);
+      if (canEdit) setNewOpen(true);
       setSearchParams(
         (prev) => {
           const next = new URLSearchParams(prev);
@@ -70,7 +70,7 @@ export default function Inbox() {
         { replace: true },
       );
     }
-  }, [searchParams, setSearchParams]);
+  }, [canEdit, searchParams, setSearchParams]);
 
   const selectedId = searchParams.get('idea');
   const selected = useMemo(() => {
@@ -105,7 +105,9 @@ export default function Inbox() {
             Idea Inbox
           </h1>
           <p className="mt-1 text-sm text-muted-ink">
-            Capture everything; promote what earns a spot on the board.
+            {canEdit
+              ? 'Capture everything; promote what earns a spot on the board.'
+              : 'Every idea the team has captured.'}
           </p>
         </div>
         {canEdit ? (
@@ -146,7 +148,9 @@ export default function Inbox() {
           <p className="mt-3 text-sm text-body-ink">
             {filter
               ? `No ${STATUS_LABELS[filter].toLowerCase()} ideas.`
-              : 'No ideas yet — capture your first one.'}
+              : canEdit
+                ? 'No ideas yet — capture your first one.'
+                : 'No ideas yet.'}
           </p>
           {!filter && canEdit ? (
             <Button className="mt-4 rounded-full" onClick={() => setNewOpen(true)}>

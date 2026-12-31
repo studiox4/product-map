@@ -13,6 +13,8 @@ export interface PlanSwitcherProps {
   creating?: boolean;
   onRename: (planId: string, name: string) => void;
   onDelete: (planId: string) => void;
+  /** Plans can be opened, but not created, renamed or deleted (viewers). */
+  readOnly?: boolean;
 }
 
 const pillBase =
@@ -32,6 +34,7 @@ export function PlanSwitcher({
   creating,
   onRename,
   onDelete,
+  readOnly = false,
 }: PlanSwitcherProps) {
   const [newOpen, setNewOpen] = useState(false);
   const [newName, setNewName] = useState('');
@@ -72,9 +75,9 @@ export function PlanSwitcher({
         return (
           <div
             key={plan.id}
-            className={`flex h-8 shrink-0 items-center rounded-full border pl-3 pr-1 transition-all duration-150 ease-out ${
-              active ? pillOn : pillOff.replace('hover:bg-surface/60 ', '')
-            }`}
+            className={`flex h-8 shrink-0 items-center rounded-full border transition-all duration-150 ease-out ${
+              readOnly ? 'px-3' : 'pl-3 pr-1'
+            } ${active ? pillOn : pillOff.replace('hover:bg-surface/60 ', '')}`}
           >
             <button
               type="button"
@@ -89,49 +92,53 @@ export function PlanSwitcher({
                 <span className="ml-1.5 text-[10px] uppercase tracking-wide opacity-60">applied</span>
               )}
             </button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  type="button"
-                  data-testid={`plan-menu-${plan.id}`}
-                  aria-label={`Plan options for ${plan.name}`}
-                  className="ml-1 flex h-6 w-6 items-center justify-center rounded-full outline-none transition-colors duration-150 ease-out hover:bg-surface/80 focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <MoreHorizontal className="h-3.5 w-3.5" aria-hidden />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem
-                  data-testid={`plan-rename-${plan.id}`}
-                  onSelect={() => {
-                    setRenameValue(plan.name);
-                    setRenaming(plan);
-                  }}
-                >
-                  Rename
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  data-testid={`plan-delete-${plan.id}`}
-                  className="text-destructive focus:text-destructive"
-                  onSelect={() => onDelete(plan.id)}
-                >
-                  Delete
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            {!readOnly && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    data-testid={`plan-menu-${plan.id}`}
+                    aria-label={`Plan options for ${plan.name}`}
+                    className="ml-1 flex h-6 w-6 items-center justify-center rounded-full outline-none transition-colors duration-150 ease-out hover:bg-surface/80 focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <MoreHorizontal className="h-3.5 w-3.5" aria-hidden />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem
+                    data-testid={`plan-rename-${plan.id}`}
+                    onSelect={() => {
+                      setRenameValue(plan.name);
+                      setRenaming(plan);
+                    }}
+                  >
+                    Rename
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    data-testid={`plan-delete-${plan.id}`}
+                    className="text-destructive focus:text-destructive"
+                    onSelect={() => onDelete(plan.id)}
+                  >
+                    Delete
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
           </div>
         );
       })}
 
-      <button
-        type="button"
-        data-testid="plan-new"
-        onClick={() => setNewOpen(true)}
-        className={`${pillBase} ${pillOff} border-dashed`}
-      >
-        <Plus className="h-3.5 w-3.5" aria-hidden />
-        New plan
-      </button>
+      {!readOnly && (
+        <button
+          type="button"
+          data-testid="plan-new"
+          onClick={() => setNewOpen(true)}
+          className={`${pillBase} ${pillOff} border-dashed`}
+        >
+          <Plus className="h-3.5 w-3.5" aria-hidden />
+          New plan
+        </button>
+      )}
 
       <Dialog open={newOpen} onOpenChange={setNewOpen}>
         <DialogContent>

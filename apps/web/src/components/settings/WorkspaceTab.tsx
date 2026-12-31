@@ -3,7 +3,8 @@ import { toast } from 'sonner';
 import { Download, TriangleAlert } from 'lucide-react';
 import type { Project } from '@productmap/shared';
 import { useOverview, useResetDemo, useUpdateProject, apiPath, type ProjectUpdateInput } from '@/lib/api';
-import { useProjectId } from '@/lib/project';
+import { useAuth } from '@/lib/auth';
+import { useIsOwner, useProjectId } from '@/lib/project';
 import { Button, Input, Label, Skeleton, Card, CardContent, CardDescription, CardHeader, CardTitle, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@productmap/ui';
 import { SharingBlock } from '@/components/settings/SharingBlock';
 import { IntakeBlock } from '@/components/settings/IntakeBlock';
@@ -11,7 +12,8 @@ import { demoReady } from '@/demo/demoState';
 
 /**
  * Settings → Workspace tab (settings spec): product name + vision (PATCH
- * product), export download, and a confirm-gated demo-data reset.
+ * product), export download, and a confirm-gated demo-data reset. Only owners
+ * can change the name and vision, and only admins can reset, as on the server.
  */
 export function WorkspaceTab() {
   const { data } = useOverview();
@@ -32,6 +34,8 @@ export function WorkspaceTab() {
 
 function WorkspaceForm({ product }: { product: Project }) {
   const pid = useProjectId();
+  const isOwner = useIsOwner();
+  const { me } = useAuth();
   const [name, setName] = useState(product.name);
   const [vision, setVision] = useState(product.vision);
   const updateProduct = useUpdateProject();
@@ -61,6 +65,7 @@ function WorkspaceForm({ product }: { product: Project }) {
           </CardTitle>
           <CardDescription>
             The product name and vision shown across the overview and exports.
+            {isOwner ? null : ' Only owners can change them.'}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -68,6 +73,7 @@ function WorkspaceForm({ product }: { product: Project }) {
             <Label htmlFor="workspace-name">Product name</Label>
             <Input
               id="workspace-name"
+              readOnly={!isOwner}
               value={name}
               onChange={(e) => setName(e.target.value)}
               className="max-w-md rounded-xl"
@@ -77,15 +83,18 @@ function WorkspaceForm({ product }: { product: Project }) {
             <Label htmlFor="workspace-vision">Vision</Label>
             <Input
               id="workspace-vision"
+              readOnly={!isOwner}
               value={vision}
               onChange={(e) => setVision(e.target.value)}
-              placeholder="What is this product for?"
+              placeholder={isOwner ? 'What is this product for?' : 'No vision yet'}
               className="max-w-xl rounded-xl"
             />
           </div>
-          <Button onClick={save} disabled={!dirty || updateProduct.isPending}>
-            Save changes
-          </Button>
+          {isOwner ? (
+            <Button onClick={save} disabled={!dirty || updateProduct.isPending}>
+              Save changes
+            </Button>
+          ) : null}
         </CardContent>
       </Card>
 
@@ -118,7 +127,7 @@ function WorkspaceForm({ product }: { product: Project }) {
       {/* Public intake form for unauthenticated idea submission (E5). */}
       <IntakeBlock />
 
-      <DangerZone />
+      {me?.role === 'admin' ? <DangerZone /> : null}
     </div>
   );
 }

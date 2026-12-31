@@ -14,6 +14,7 @@ import {
   type ReleaseDetail as ReleaseDetailData,
 } from '@/lib/api';
 import { cn, Button, Popover, PopoverContent, PopoverTrigger, Skeleton, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@productmap/ui';
+import { useCanEdit } from '@/lib/project';
 import { appRoutes } from '@/lib/routes';
 import DocTypeChip from '@/components/DocTypeChip';
 import HorizonBadge from '@/components/HorizonBadge';
@@ -29,6 +30,7 @@ function wordCount(md: string): number {
 function FeaturesSection({ release }: { release: ReleaseDetailData }) {
   const { data: allFeatures } = useFeatures();
   const setFeatures = useSetReleaseFeatures();
+  const canEdit = useCanEdit();
 
   const [addOpen, setAddOpen] = useState(false);
   const [draftIds, setDraftIds] = useState<string[]>([]);
@@ -64,55 +66,59 @@ function FeaturesSection({ release }: { release: ReleaseDetailData }) {
     <section className="space-y-3" aria-label="Features">
       <div className="flex items-center gap-2">
         <h2 className="font-display text-base font-semibold text-ink">Features</h2>
-        <Popover open={addOpen} onOpenChange={openAdd}>
-          <PopoverTrigger asChild>
-            <Button variant="outline" size="sm" className="ml-auto rounded-full">
-              <Plus className="h-3.5 w-3.5" aria-hidden />
-              Add features
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent align="end" className="w-72 rounded-xl p-3">
-            <p className="text-xs font-medium text-muted-ink">Unassigned features</p>
-            <ul className="mt-2 max-h-56 space-y-0.5 overflow-y-auto">
-              {candidates.map((f) => (
-                <li key={f.id}>
-                  <label className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-body-ink transition-colors duration-150 ease-out hover:bg-panel">
-                    <input
-                      type="checkbox"
-                      checked={draftIds.includes(f.id)}
-                      onChange={() => toggleDraft(f.id)}
-                      className="h-3.5 w-3.5 accent-[var(--pm-action,currentColor)]"
-                    />
-                    <span className="min-w-0 flex-1 truncate">{f.title}</span>
-                    <HorizonBadge horizon={f.horizon} />
-                  </label>
-                </li>
-              ))}
-              {candidates.length === 0 ? (
-                <li className="px-2 py-1.5 text-sm text-muted-ink">
-                  Every feature is already in a release.
-                </li>
-              ) : null}
-            </ul>
-            <div className="mt-2 flex justify-end gap-2 border-t border-line pt-2">
-              <Button variant="outline" size="sm" onClick={() => setAddOpen(false)}>
-                Cancel
+        {canEdit ? (
+          <Popover open={addOpen} onOpenChange={openAdd}>
+            <PopoverTrigger asChild>
+              <Button variant="outline" size="sm" className="ml-auto rounded-full">
+                <Plus className="h-3.5 w-3.5" aria-hidden />
+                Add features
               </Button>
-              <Button
-                size="sm"
-                disabled={draftIds.length === 0 || setFeatures.isPending}
-                onClick={addSelected}
-              >
-                Add
-              </Button>
-            </div>
-          </PopoverContent>
-        </Popover>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-72 rounded-xl p-3">
+              <p className="text-xs font-medium text-muted-ink">Unassigned features</p>
+              <ul className="mt-2 max-h-56 space-y-0.5 overflow-y-auto">
+                {candidates.map((f) => (
+                  <li key={f.id}>
+                    <label className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-body-ink transition-colors duration-150 ease-out hover:bg-panel">
+                      <input
+                        type="checkbox"
+                        checked={draftIds.includes(f.id)}
+                        onChange={() => toggleDraft(f.id)}
+                        className="h-3.5 w-3.5 accent-[var(--pm-action,currentColor)]"
+                      />
+                      <span className="min-w-0 flex-1 truncate">{f.title}</span>
+                      <HorizonBadge horizon={f.horizon} />
+                    </label>
+                  </li>
+                ))}
+                {candidates.length === 0 ? (
+                  <li className="px-2 py-1.5 text-sm text-muted-ink">
+                    Every feature is already in a release.
+                  </li>
+                ) : null}
+              </ul>
+              <div className="mt-2 flex justify-end gap-2 border-t border-line pt-2">
+                <Button variant="outline" size="sm" onClick={() => setAddOpen(false)}>
+                  Cancel
+                </Button>
+                <Button
+                  size="sm"
+                  disabled={draftIds.length === 0 || setFeatures.isPending}
+                  onClick={addSelected}
+                >
+                  Add
+                </Button>
+              </div>
+            </PopoverContent>
+          </Popover>
+        ) : null}
       </div>
 
       {release.features.length === 0 ? (
         <p className="rounded-2xl border border-transparent bg-surface p-6 text-sm text-muted-ink shadow-card">
-          No features in this release yet — add some with the button above.
+          {canEdit
+            ? 'No features in this release yet — add some with the button above.'
+            : 'No features in this release yet.'}
         </p>
       ) : (
         <div className="overflow-hidden rounded-2xl border border-transparent bg-surface shadow-card">
@@ -123,9 +129,11 @@ function FeaturesSection({ release }: { release: ReleaseDetailData }) {
                 <th className="px-4 py-2.5 font-medium">Horizon</th>
                 <th className="px-4 py-2.5 font-medium">Status</th>
                 <th className="px-4 py-2.5 font-medium">Size</th>
-                <th className="px-4 py-2.5">
-                  <span className="sr-only">Remove</span>
-                </th>
+                {canEdit ? (
+                  <th className="px-4 py-2.5">
+                    <span className="sr-only">Remove</span>
+                  </th>
+                ) : null}
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -154,18 +162,20 @@ function FeaturesSection({ release }: { release: ReleaseDetailData }) {
                       <span className="text-xs text-muted-ink">—</span>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-right">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7 rounded-full text-muted-ink hover:text-ink"
-                      aria-label={`Remove ${feature.title} from release`}
-                      disabled={setFeatures.isPending}
-                      onClick={() => remove(feature)}
-                    >
-                      <X className="h-3.5 w-3.5" aria-hidden />
-                    </Button>
-                  </td>
+                  {canEdit ? (
+                    <td className="px-4 py-3 text-right">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 rounded-full text-muted-ink hover:text-ink"
+                        aria-label={`Remove ${feature.title} from release`}
+                        disabled={setFeatures.isPending}
+                        onClick={() => remove(feature)}
+                      >
+                        <X className="h-3.5 w-3.5" aria-hidden />
+                      </Button>
+                    </td>
+                  ) : null}
                 </tr>
               ))}
             </tbody>
@@ -181,6 +191,7 @@ function NotesSection({ release }: { release: ReleaseDetailData }) {
   const navigate = useNavigate();
   const createNotesDoc = useCreateReleaseNotesDoc();
   const generateNotes = useGenerateReleaseNotes();
+  const canEdit = useCanEdit();
   const docQuery = useDocument(release.notesDocId ?? '');
 
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -210,7 +221,7 @@ function NotesSection({ release }: { release: ReleaseDetailData }) {
     <section className="space-y-3" aria-label="Release notes">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="font-display text-base font-semibold text-ink">Release notes</h2>
-        {release.notesDocId ? (
+        {canEdit && release.notesDocId ? (
           <Button
             variant="outline"
             size="sm"
@@ -223,7 +234,11 @@ function NotesSection({ release }: { release: ReleaseDetailData }) {
         ) : null}
       </div>
 
-      {!release.notesDocId ? (
+      {!release.notesDocId && !canEdit ? (
+        <p className="rounded-2xl border border-transparent bg-surface p-6 text-sm text-muted-ink shadow-card">
+          No notes yet.
+        </p>
+      ) : !release.notesDocId ? (
         <div className="rounded-2xl border border-dashed border-line bg-wash/50 p-6 text-center">
           <p className="text-sm text-muted-ink">
             No notes yet — write them as a full doc in the editor.

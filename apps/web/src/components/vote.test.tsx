@@ -262,3 +262,23 @@ describe('Board sort toggle', () => {
     expect(scoreBtn.getAttribute('aria-pressed')).toBe('true');
   });
 });
+
+describe('Votes for a viewer', () => {
+  it('shows the counts as text, with nothing to press', async () => {
+    fixture = [makeFeature({ id: 'f1', title: 'Alpha', boosts: 2, cools: 1, score: 1, myVote: 0 })];
+    server.use(
+      http.get('/api/projects', () =>
+        HttpResponse.json([
+          { id: TEST_PROJECT_ID, name: 'Test Project', vision: '', aboutMd: '', role: 'viewer' },
+        ]),
+      ),
+    );
+    renderBoard();
+    await waitFor(() => cardOf('Alpha'));
+    const votes = within(cardOf('Alpha')).getByRole('group', { name: 'Votes' });
+    expect(within(votes).queryByRole('button')).toBeNull();
+    expect(within(votes).getByTestId('vote-score').textContent).toBe('+1');
+    expect(votes.textContent).toContain('🚀2');
+    expect(votes.textContent).toContain('🧊1');
+  });
+});

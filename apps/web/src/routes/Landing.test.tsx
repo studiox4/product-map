@@ -237,6 +237,20 @@ describe('Landing', () => {
     await userEvent.type(input, 'New vision{Enter}');
     expect(patched).toEqual({ vision: 'New vision' });
   });
+
+  it.each(['editor', 'viewer'])('shows the vision as text to an %s', async (role) => {
+    server.use(
+      http.get('/api/projects', () =>
+        HttpResponse.json([
+          { id: TEST_PROJECT_ID, name: 'Test Project', vision: '', aboutMd: '', role },
+        ]),
+      ),
+    );
+    renderLanding();
+    await screen.findByRole('heading', { name: 'ProductMap' });
+    await userEvent.click(screen.getByText(product.vision));
+    expect(screen.queryByRole('textbox', { name: 'Product vision' })).toBeNull();
+  });
 });
 
 describe('Landing viz layer', () => {

@@ -36,7 +36,7 @@ import {
   useUpdateFeature,
   useVote,
 } from '@/lib/api';
-import { useProjectId } from '@/lib/project';
+import { useCanEdit, useProjectId } from '@/lib/project';
 import { demoReady } from '@/demo/demoState';
 import { setTheme, type Theme } from '@/lib/theme';
 import { navigateWithTransition } from '@/lib/transitions';
@@ -84,7 +84,7 @@ const THEME_OPTIONS: { theme: Theme; label: string; icon: typeof Sun }[] = [
 /**
  * ⌘K command palette (spec 1.2): navigate, create, context actions, theme,
  * recents. Mounted once in AppShell; content (and its queries) only exist
- * while the dialog is open.
+ * while the dialog is open. Viewers get no create, move or vote commands.
  */
 export function CommandPalette({ open, onOpenChange, startPage = null }: CommandPaletteProps) {
   // Lives outside the dialog so the doc flow survives the palette closing.
@@ -125,10 +125,11 @@ function PaletteContent({
   onPickDocFeature: (feature: FeatureWithDocs) => void;
 }) {
   const pid = useProjectId();
+  const canEdit = useCanEdit();
   const navigate = useNavigate();
   const location = useLocation();
   const [search, setSearch] = useState('');
-  const [page, setPage] = useState<PalettePage | null>(startPage);
+  const [page, setPage] = useState<PalettePage | null>(canEdit ? startPage : null);
 
   const features = useFeatures().data ?? [];
   const docs = useAllDocuments().data ?? [];
@@ -291,10 +292,10 @@ function PaletteContent({
               </>
             ) : null}
 
-            {(contextFeature || contextDocId) && (
+            {((contextFeature && canEdit) || contextDocId) && (
               <>
                 <CommandGroup heading="Actions">
-                  {contextFeature ? (
+                  {contextFeature && canEdit ? (
                     <>
                       {HORIZONS.filter((h) => h !== contextFeature.horizon).map((horizon) => (
                         <CommandItem
@@ -386,33 +387,37 @@ function PaletteContent({
             </CommandGroup>
             <CommandSeparator />
 
-            <CommandGroup heading="Create">
-              {HORIZONS.map((horizon) => (
-                <CommandItem
-                  key={horizon}
-                  value={`create-feature-${horizon} new feature in ${HORIZON_LABELS[horizon]}`}
-                  onSelect={() => openPage({ kind: 'create-feature', horizon })}
-                >
-                  <Plus aria-hidden />
-                  New feature in {HORIZON_LABELS[horizon]}…
-                </CommandItem>
-              ))}
-              <CommandItem
-                value="create-idea new idea"
-                onSelect={() => go(`${appRoutes.inbox}?new=1`)}
-              >
-                <Lightbulb aria-hidden />
-                New idea…
-              </CommandItem>
-              <CommandItem
-                value="create-doc new doc"
-                onSelect={() => openPage({ kind: 'new-doc' })}
-              >
-                <FileText aria-hidden />
-                New doc…
-              </CommandItem>
-            </CommandGroup>
-            <CommandSeparator />
+            {canEdit ? (
+              <>
+                <CommandGroup heading="Create">
+                  {HORIZONS.map((horizon) => (
+                    <CommandItem
+                      key={horizon}
+                      value={`create-feature-${horizon} new feature in ${HORIZON_LABELS[horizon]}`}
+                      onSelect={() => openPage({ kind: 'create-feature', horizon })}
+                    >
+                      <Plus aria-hidden />
+                      New feature in {HORIZON_LABELS[horizon]}…
+                    </CommandItem>
+                  ))}
+                  <CommandItem
+                    value="create-idea new idea"
+                    onSelect={() => go(`${appRoutes.inbox}?new=1`)}
+                  >
+                    <Lightbulb aria-hidden />
+                    New idea…
+                  </CommandItem>
+                  <CommandItem
+                    value="create-doc new doc"
+                    onSelect={() => openPage({ kind: 'new-doc' })}
+                  >
+                    <FileText aria-hidden />
+                    New doc…
+                  </CommandItem>
+                </CommandGroup>
+                <CommandSeparator />
+              </>
+            ) : null}
 
             <CommandGroup heading="Theme">
               {THEME_OPTIONS.map(({ theme, label, icon: Icon }) => (

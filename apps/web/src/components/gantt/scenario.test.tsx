@@ -94,6 +94,9 @@ const mocks = vi.hoisted(() => ({
   deleteMutate: vi.fn(),
 }));
 
+const access = vi.hoisted(() => ({ canEdit: true }));
+vi.mock('@/lib/project', () => ({ useCanEdit: () => access.canEdit }));
+
 vi.mock('@/lib/api', () => ({
   useFeatures: () => ({ data: features, isLoading: false, isError: false, refetch: vi.fn() }),
   useUpdateFeature: () => ({ mutate: mocks.updateFeatureMutate, isPending: false }),
@@ -133,6 +136,7 @@ function enterScenario() {
 
 beforeEach(() => {
   Object.values(mocks).forEach((fn) => fn.mockReset());
+  access.canEdit = true;
 });
 afterEach(cleanup);
 
@@ -345,5 +349,36 @@ describe('Roadmap scenario mode', () => {
     expect(history.getAttribute('title')).toBe(
       'History is unavailable while editing a scenario',
     );
+  });
+});
+
+describe('Roadmap for a viewer', () => {
+  beforeEach(() => {
+    access.canEdit = false;
+  });
+
+  it('has no way to drag, resize or schedule', () => {
+    renderRoadmap();
+    const bar = screen.getByTestId('gantt-bar-f1');
+    fireEvent.pointerDown(bar, { clientX: 100, clientY: 50, pointerId: 1 });
+    fireEvent.pointerMove(bar, { clientX: 220, clientY: 50, pointerId: 1 });
+    fireEvent.pointerUp(bar, { clientX: 220, clientY: 50, pointerId: 1 });
+    expect(mocks.updateFeatureMutate).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('gantt-resize-f1')).toBeNull();
+    expect(screen.queryByText(/drag a/i)).toBeNull();
+  });
+
+  it('can open and compare a plan, but not make, change or apply one', () => {
+    renderRoadmap();
+    expect(screen.queryByTestId('plan-new')).toBeNull();
+    expect(screen.queryByTestId('plan-menu-plan-1')).toBeNull();
+    enterScenario();
+    expect(screen.getByTestId('scenario-banner').textContent).toContain(
+      "Viewing scenario 'Q4 stretch'",
+    );
+    expect(screen.queryByTestId('apply-plan')).toBeNull();
+    expect(screen.queryByTestId('gantt-horizon-select-f1')).toBeNull();
+    fireEvent.click(screen.getByTestId('compare-toggle'));
+    expect(screen.getByTestId('gantt-ghost-f1')).toBeTruthy();
   });
 });

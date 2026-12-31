@@ -276,6 +276,64 @@ describe('FeaturePage', () => {
     expect(within(depRail).queryByRole('button', { name: 'Edit' })).toBeNull();
   });
 
+  it('role-aware: every other section on the page is read-only for a viewer', async () => {
+    server.use(
+      http.get('/api/projects', () =>
+        HttpResponse.json([
+          { id: TEST_PROJECT_ID, name: 'Test Project', vision: '', aboutMd: '', role: 'viewer' },
+        ]),
+      ),
+      http.get(`/api/projects/${TEST_PROJECT_ID}/features/f1/evidence`, () =>
+        HttpResponse.json([
+          {
+            id: 'e1',
+            featureId: 'f1',
+            kind: 'quote',
+            title: 'They asked twice',
+            bodyMd: '',
+            sourceUrl: null,
+            weight: 1,
+            createdBy: null,
+            createdAt: now,
+          },
+        ]),
+      ),
+    );
+    renderPage();
+
+    const description = await screen.findByRole('region', { name: 'Description' });
+    expect(within(description).getByText('Ship a great editor.')).toBeTruthy();
+    expect(within(description).queryByRole('button')).toBeNull();
+
+    const evidence = screen.getByRole('region', { name: 'Evidence' });
+    expect(await within(evidence).findByText('They asked twice')).toBeTruthy();
+    expect(within(evidence).queryByRole('button')).toBeNull();
+
+    const docs = screen.getByRole('region', { name: 'Docs' });
+    expect(within(docs).getByRole('button', { name: /editor prd/i })).toBeTruthy();
+    expect(within(docs).queryByRole('button', { name: /new doc/i })).toBeNull();
+
+    const people = screen.getByRole('region', { name: 'People' });
+    expect(await within(people).findByText('Ada')).toBeTruthy();
+    expect(within(people).queryByRole('button')).toBeNull();
+
+    const size = screen.getByRole('region', { name: 'Size and risk' });
+    expect(within(size).queryByRole('button')).toBeNull();
+    expect(within(size).queryByRole('textbox')).toBeNull();
+
+    const planning = screen.getByRole('region', { name: 'Planning' });
+    for (const select of within(planning).getAllByRole('combobox')) {
+      expect((select as HTMLButtonElement).disabled).toBe(true);
+    }
+
+    const comments = screen.getByRole('region', { name: 'Comments' });
+    expect(await within(comments).findByText('No comments yet.')).toBeTruthy();
+    expect(within(comments).queryByRole('textbox')).toBeNull();
+
+    const votes = screen.getByRole('group', { name: 'Votes' });
+    expect(within(votes).queryByRole('button')).toBeNull();
+  });
+
   it('role-aware: editor keeps mutate affordances — delete present, title editable', async () => {
     server.use(
       http.get('/api/projects', () =>

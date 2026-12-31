@@ -13,6 +13,7 @@ import {
   useSuggestDecision,
   type CommentTarget,
 } from '@/lib/api';
+import { useCanEdit } from '@/lib/project';
 import { Skeleton, cn } from '@productmap/ui';
 import {
   DecisionDialog,
@@ -28,10 +29,14 @@ export interface CommentsSectionProps {
   showHeader?: boolean;
 }
 
-/** Shared comments surface for feature pages and the doc editor sheet. */
+/**
+ * Shared comments surface for feature pages and the doc editor sheet. Viewers
+ * read the threads; writing, resolving and logging decisions need editor access.
+ */
 export function CommentsSection({ target, showHeader = true }: CommentsSectionProps) {
   const { data, isLoading } = useComments(target);
   const { data: me } = useMe();
+  const canEdit = useCanEdit();
   const addComment = useAddComment();
   const editComment = useEditComment();
   const resolveComment = useResolveComment();
@@ -81,6 +86,7 @@ export function CommentsSection({ target, showHeader = true }: CommentsSectionPr
       <CommentThread
         thread={thread}
         meId={me?.id ?? null}
+        readOnly={!canEdit}
         onReply={(body) =>
           addComment.mutate(
             { target, body, parentId: thread.id },
@@ -106,7 +112,7 @@ export function CommentsSection({ target, showHeader = true }: CommentsSectionPr
           )
         }
         onLogDecision={
-          aiEnabled && thread.resolvedAt !== null
+          canEdit && aiEnabled && thread.resolvedAt !== null
             ? () => logDecision(thread.id)
             : undefined
         }
@@ -127,12 +133,14 @@ export function CommentsSection({ target, showHeader = true }: CommentsSectionPr
       ) : null}
 
       <div className={cn('space-y-3', showHeader && 'mt-3')}>
-        <CommentComposer
-          onSubmit={(body) =>
-            addComment.mutate({ target, body }, { onError: onError("Couldn't post comment") })
-          }
-          pending={addComment.isPending}
-        />
+        {canEdit ? (
+          <CommentComposer
+            onSubmit={(body) =>
+              addComment.mutate({ target, body }, { onError: onError("Couldn't post comment") })
+            }
+            pending={addComment.isPending}
+          />
+        ) : null}
 
         {isLoading ? (
           <div className="space-y-3">
@@ -141,7 +149,7 @@ export function CommentsSection({ target, showHeader = true }: CommentsSectionPr
           </div>
         ) : threads.length === 0 ? (
           <p className="rounded-xl border border-dashed border-line-dash px-3 py-4 text-center text-sm text-muted-ink">
-            No comments yet — start the discussion.
+            {canEdit ? 'No comments yet — start the discussion.' : 'No comments yet.'}
           </p>
         ) : (
           <>

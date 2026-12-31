@@ -414,12 +414,30 @@ describe('Idea Inbox', () => {
     expect(within(detail).queryByRole('button', { name: /promote to feature/i })).toBeNull();
     expect(within(detail).queryByRole('button', { name: /mark triaged/i })).toBeNull();
     expect(within(detail).queryByRole('button', { name: /archive/i })).toBeNull();
+    expect(within(detail).queryByRole('button', { name: /write the pitch/i })).toBeNull();
+    // Votes read as text, in the list and in the detail pane.
+    expect(screen.getAllByRole('group', { name: 'Idea votes' }).length).toBeGreaterThan(1);
+    expect(screen.queryByRole('button', { name: 'Boost' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Cool' })).toBeNull();
     // Inline editors locked.
     expect((within(detail).getByLabelText('Idea title') as HTMLInputElement).readOnly).toBe(true);
     expect(
       (within(detail).getByRole('combobox', { name: /idea status/i }) as HTMLButtonElement).disabled,
     ).toBe(true);
     expect((within(detail).getByLabelText('Source') as HTMLInputElement).readOnly).toBe(true);
+  });
+
+  it('role-aware: the new idea link does nothing for a viewer', async () => {
+    server.use(
+      http.get('/api/projects', () =>
+        HttpResponse.json([
+          { id: TEST_PROJECT_ID, name: 'Test Project', vision: '', aboutMd: '', role: 'viewer' },
+        ]),
+      ),
+    );
+    renderInbox(['/app/inbox?new=1']);
+    await screen.findAllByText('Bulk export to CSV');
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('renders the pitch doc card with chip, status, and word count', async () => {

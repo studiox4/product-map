@@ -290,3 +290,34 @@ describe('Board archived view', () => {
     vi.restoreAllMocks();
   });
 });
+
+describe('Board archived view by role', () => {
+  function asRole(role: 'editor' | 'viewer') {
+    server.use(
+      http.get('/api/projects', () =>
+        HttpResponse.json([
+          { id: TEST_PROJECT_ID, name: 'Test Project', slug: 'test', vision: '', aboutMd: '', role },
+        ]),
+      ),
+    );
+  }
+
+  it('viewer sees archived features with no buttons', async () => {
+    archivedFeatures = [archivedFeature];
+    asRole('viewer');
+    renderBoard();
+    await user().click(await screen.findByRole('button', { name: /archived/i }));
+    expect(await screen.findByText('Archived Feature')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /restore/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /delete permanently/i })).toBeNull();
+  });
+
+  it('editor can restore, but only owners can delete for good', async () => {
+    archivedFeatures = [archivedFeature];
+    asRole('editor');
+    renderBoard();
+    await user().click(await screen.findByRole('button', { name: /archived/i }));
+    expect(await screen.findByRole('button', { name: /restore/i })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /delete permanently/i })).toBeNull();
+  });
+});

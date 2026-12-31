@@ -50,7 +50,8 @@ function EvidenceCard({
   onDelete,
 }: {
   item: EvidenceItem;
-  onDelete: (item: EvidenceItem) => void;
+  /** Omitted for viewers, who can't delete evidence. */
+  onDelete?: (item: EvidenceItem) => void;
 }) {
   const Icon = KIND_ICONS[item.kind];
   return (
@@ -89,14 +90,16 @@ function EvidenceCard({
           </a>
         ) : null}
       </div>
-      <button
-        type="button"
-        aria-label={`Delete evidence ${item.title}`}
-        onClick={() => onDelete(item)}
-        className="rounded-full p-1 text-muted-ink opacity-0 transition-opacity duration-150 ease-out hover:bg-panel hover:text-ink focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover:opacity-100"
-      >
-        <X className="h-3.5 w-3.5" aria-hidden />
-      </button>
+      {onDelete ? (
+        <button
+          type="button"
+          aria-label={`Delete evidence ${item.title}`}
+          onClick={() => onDelete(item)}
+          className="rounded-full p-1 text-muted-ink opacity-0 transition-opacity duration-150 ease-out hover:bg-panel hover:text-ink focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover:opacity-100"
+        >
+          <X className="h-3.5 w-3.5" aria-hidden />
+        </button>
+      ) : null}
     </li>
   );
 }
@@ -268,12 +271,14 @@ export function EvidenceSection({ featureId }: { featureId: string }) {
           <Skeleton className="h-16 w-full rounded-xl" />
         ) : items.length === 0 ? (
           <p className="rounded-xl border border-dashed border-line-dash px-3 py-5 text-center text-sm text-muted-ink">
-            No evidence yet — back this feature with quotes, tickets or metrics.
+            {canEdit
+              ? 'No evidence yet — back this feature with quotes, tickets or metrics.'
+              : 'No evidence yet.'}
           </p>
         ) : (
           <ul className="space-y-2">
             {items.map((item) => (
-              <EvidenceCard key={item.id} item={item} onDelete={remove} />
+              <EvidenceCard key={item.id} item={item} onDelete={canEdit ? remove : undefined} />
             ))}
           </ul>
         )}

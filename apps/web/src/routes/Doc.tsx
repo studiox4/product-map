@@ -11,7 +11,7 @@ import {
   useIdea,
   useUpdateDocument,
 } from '@/lib/api';
-import { useProjectId } from '@/lib/project';
+import { useCanEdit, useProjectId } from '@/lib/project';
 import { demoReady } from '@/demo/demoState';
 import { appRoutes } from '@/lib/routes';
 import { docBackLink } from './doc-back-link';
@@ -48,6 +48,7 @@ function DocSkeleton() {
 
 export default function DocPage() {
   const pid = useProjectId();
+  const canEdit = useCanEdit();
   const { id = '' } = useParams<{ id: string }>();
   const docQuery = useDocument(id);
   const doc = docQuery.data;
@@ -207,11 +208,12 @@ export default function DocPage() {
         titleTransitionName={morphName('doc-title', doc.id)}
         wordCount={liveWordCount}
         cover={doc.cover ?? null}
-        onCoverChange={handleCoverChange}
+        onCoverChange={canEdit ? handleCoverChange : undefined}
         readerHref={appRoutes.docRead(doc.id)}
         onAiReview={
-          aiStatus.data?.enabled ? () => setReviewOpen(true) : undefined
+          canEdit && aiStatus.data?.enabled ? () => setReviewOpen(true) : undefined
         }
+        readOnly={!canEdit}
       />
       <Editor
         key={doc.id}
@@ -221,6 +223,7 @@ export default function DocPage() {
         aiEnabled={aiStatus.data?.enabled ?? false}
         aiConfig={aiConfig}
         onAiDone={handleAiDone}
+        editable={canEdit}
       />
 
       {/* AI review side sheet — streams the rubric review (AI-gated above). */}

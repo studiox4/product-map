@@ -397,3 +397,29 @@ describe('CommentsSection', () => {
     expect((box as HTMLTextAreaElement).value).toContain('@[Bob Lee](');
   });
 });
+
+describe('CommentsSection for a viewer', () => {
+  it('shows every thread, with nothing to write, resolve or change', async () => {
+    threads = [myThread, adaThread, resolvedThread];
+    server.use(
+      http.get('/api/projects', () =>
+        HttpResponse.json([
+          { id: TEST_PROJECT_ID, name: 'Test Project', vision: '', aboutMd: '', role: 'viewer' },
+        ]),
+      ),
+    );
+    renderSection();
+
+    // Corban wrote this one, and still can't edit it as a viewer.
+    expect(await screen.findByText('Root by Corban')).toBeTruthy();
+    expect(screen.getByText('Reply by Ada')).toBeTruthy();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    for (const name of ['Reply', 'Resolve', 'Comment actions']) {
+      expect(screen.queryByRole('button', { name })).toBeNull();
+    }
+
+    await user().click(screen.getByRole('button', { name: /1 resolved/i }));
+    expect(await screen.findByText('Old resolved thread')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Reopen' })).toBeNull();
+  });
+});

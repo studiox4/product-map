@@ -85,10 +85,29 @@ export function useActiveProject(): ActiveProjectValue {
   return ctx;
 }
 
+/** Hover hint on controls that stay visible but locked for viewers. */
+export const READ_ONLY_HINT = 'Read-only — you have viewer access.';
+
 /** True when the active role can mutate project content (editor or owner). */
 export function useCanEdit(): boolean {
   const { role } = useActiveProject();
   return role === 'editor' || role === 'owner';
+}
+
+/** True when the active role owns the project (instance admins count as owners). */
+export function useIsOwner(): boolean {
+  const { role } = useActiveProject();
+  return role === 'owner';
+}
+
+/**
+ * Doc templates belong to the whole install, not to one project, so the active
+ * role doesn't decide. Anyone who can edit at least one project can change
+ * them. The server applies the same rule (see templates.ts).
+ */
+export function useCanEditTemplates(): boolean {
+  const { projects } = useActiveProject();
+  return projects.some((p) => p.role === 'editor' || p.role === 'owner');
 }
 
 /**

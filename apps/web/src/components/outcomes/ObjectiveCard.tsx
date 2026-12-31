@@ -9,6 +9,7 @@ import {
   type ObjectiveStatus,
 } from '@productmap/shared';
 import { useUpdateObjective } from '@/lib/api';
+import { useCanEdit } from '@/lib/project';
 import { cn, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@productmap/ui';
 import { HORIZON_LABELS } from '@/components/HorizonBadge';
 import StatusBadge from '@/components/StatusBadge';
@@ -72,6 +73,7 @@ export function ObjectiveCard({
   onEdit?: (objective: Objective) => void;
 }) {
   const updateObjective = useUpdateObjective();
+  const canEdit = useCanEdit();
 
   const byHorizon = new Map<Horizon, Feature[]>(
     HORIZONS.map((h) => [h, features.filter((f) => f.horizon === h)]),
@@ -101,28 +103,30 @@ export function ObjectiveCard({
             </h2>
             <ObjectiveStatusPill status={objective.status} />
             {objective.owner ? <UserAvatar user={objective.owner} size="sm" /> : null}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7 rounded-full"
-                  aria-label={`Objective actions for ${objective.title}`}
-                >
-                  <MoreHorizontal className="h-4 w-4" aria-hidden />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => onEdit?.(objective)}>
-                  <Pencil className="h-3.5 w-3.5" aria-hidden />
-                  Edit
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={drop} disabled={objective.status === 'dropped'}>
-                  <XCircle className="h-3.5 w-3.5" aria-hidden />
-                  Drop
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            {canEdit ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7 rounded-full"
+                    aria-label={`Objective actions for ${objective.title}`}
+                  >
+                    <MoreHorizontal className="h-4 w-4" aria-hidden />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => onEdit?.(objective)}>
+                    <Pencil className="h-3.5 w-3.5" aria-hidden />
+                    Edit
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={drop} disabled={objective.status === 'dropped'}>
+                    <XCircle className="h-3.5 w-3.5" aria-hidden />
+                    Drop
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : null}
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-ink">
             {objective.metric ? <span>{objective.metric}</span> : null}
@@ -148,7 +152,7 @@ export function ObjectiveCard({
 
       {features.length === 0 ? (
         <p className="mt-4 text-sm text-muted-ink">
-          No features yet — assign one from its page rail.
+          {canEdit ? 'No features yet — assign one from its page rail.' : 'No features yet.'}
         </p>
       ) : (
         <div className="mt-4 space-y-3">

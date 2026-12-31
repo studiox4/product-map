@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import type { CopilotNudge, DocumentListItem } from '@productmap/shared';
 import { useAllDocuments, useCopilotNudges, apiPath } from '@/lib/api';
-import { useProjectId } from '@/lib/project';
+import { useCanEdit, useProjectId } from '@/lib/project';
 import { appRoutes } from '@/lib/routes';
 import { Button, Skeleton, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, cn } from '@productmap/ui';
 import { streamSse, STREAM_TIMEOUT_MS } from './sse';
@@ -286,12 +286,21 @@ export interface CopilotPanelProps {
 
 type Tab = 'chat' | 'nudges';
 
+const TABS: { value: Tab; label: string }[] = [
+  { value: 'chat', label: 'Chat' },
+  { value: 'nudges', label: 'Nudges' },
+];
+
 /**
  * Right-side copilot panel (sparkle button in AppShell, ⌘J): workspace-grounded
- * Chat with doc-title citation links, and derived hygiene Nudges.
+ * Chat with doc-title citation links, and derived hygiene Nudges. Viewers get
+ * the nudges only.
  */
 export function CopilotPanel({ open, onOpenChange }: CopilotPanelProps) {
-  const [tab, setTab] = useState<Tab>('chat');
+  const canEdit = useCanEdit();
+  const [chosenTab, setTab] = useState<Tab>('chat');
+  // The server only answers questions from editors and owners.
+  const tab: Tab = canEdit ? chosenTab : 'nudges';
   const navigate = useNavigate();
 
   const go = (href: string) => {
@@ -315,16 +324,11 @@ export function CopilotPanel({ open, onOpenChange }: CopilotPanelProps) {
             Copilot
           </SheetTitle>
           <SheetDescription className="sr-only">
-            Workspace copilot — chat and nudges
+            {canEdit ? 'Workspace copilot — chat and nudges' : 'Workspace copilot — nudges'}
           </SheetDescription>
         </SheetHeader>
         <div role="tablist" aria-label="Copilot tabs" className="mt-3 flex shrink-0 gap-1.5">
-          {(
-            [
-              ['chat', 'Chat'],
-              ['nudges', 'Nudges'],
-            ] as const
-          ).map(([value, label]) => (
+          {TABS.filter(({ value }) => canEdit || value !== 'chat').map(({ value, label }) => (
             <button
               key={value}
               type="button"

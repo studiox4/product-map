@@ -303,3 +303,19 @@ describe('Outcomes', () => {
     );
   });
 });
+
+describe('Outcomes for a viewer', () => {
+  it('shows objectives with no edit or drop menu', async () => {
+    server.use(
+      http.get('/api/projects', () =>
+        HttpResponse.json([
+          { id: TEST_PROJECT_ID, name: 'Test Project', vision: '', aboutMd: '', role: 'viewer' },
+        ]),
+      ),
+    );
+    renderOutcomes();
+    const card = (await screen.findByText('Ship with confidence')).closest('article')!;
+    expect(within(card).queryByRole('button')).toBeNull();
+    expect(within(card).getByText('No features yet.')).toBeTruthy();
+  });
+});

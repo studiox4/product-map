@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { DOC_STATUSES, type DocStatus } from '@productmap/shared';
 import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@productmap/ui';
+import { READ_ONLY_HINT } from '@/lib/project';
 import type { AutosaveState } from './useAutosave';
 import { CoverPicker } from './CoverPicker';
 
@@ -49,6 +50,8 @@ export interface EditorToolbarProps {
   readerHref?: string;
   /** Opens the AI review sheet (⋯ menu entry; omit when AI is disabled). */
   onAiReview?: () => void;
+  /** Locks the title and status, for people who can read the doc but not change it. */
+  readOnly?: boolean;
 }
 
 /** "1,240 words · 6 min read" at ~200 wpm; minimum 1 min when non-empty. */
@@ -97,6 +100,7 @@ export function EditorToolbar({
   onCoverChange,
   readerHref,
   onAiReview,
+  readOnly = false,
 }: EditorToolbarProps) {
   const [draftTitle, setDraftTitle] = useState(title);
   useEffect(() => setDraftTitle(title), [title]);
@@ -121,6 +125,7 @@ export function EditorToolbar({
               : undefined
           }
           className="min-w-[240px] flex-1 rounded-full border-0 bg-transparent px-3 py-1 font-display text-2xl font-semibold leading-tight text-ink outline-none transition-colors duration-150 ease-out hover:bg-secondary/60 focus-visible:ring-2 focus-visible:ring-ring"
+          readOnly={readOnly}
           value={draftTitle}
           onChange={(e) => setDraftTitle(e.target.value)}
           onBlur={() => {
@@ -134,10 +139,11 @@ export function EditorToolbar({
           }}
         />
         {typeChip}
-        <Select value={status} onValueChange={(v) => onStatusChange(v as DocStatus)}>
+        <Select value={status} disabled={readOnly} onValueChange={(v) => onStatusChange(v as DocStatus)}>
           <SelectTrigger
             className="w-32 shrink-0 rounded-full border-transparent bg-secondary text-xs font-medium text-action shadow-none hover:bg-action-soft/60"
             aria-label="Document status"
+            title={readOnly ? READ_ONLY_HINT : undefined}
           >
             <SelectValue />
           </SelectTrigger>

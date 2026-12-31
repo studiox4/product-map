@@ -1,4 +1,4 @@
-import { memo, useCallback, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { useEditor, EditorContent, type Editor as TiptapEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Table from '@tiptap/extension-table';
@@ -31,6 +31,8 @@ export interface EditorProps {
   /** Whether AI drafting is available (from /api/ai/status). */
   aiEnabled: boolean;
   aiConfig?: { featureId: string; docType: DocType };
+  /** False shows the document for reading only: no typing, commands or saving. */
+  editable?: boolean;
   /** Final Tiptap JSON when an AI draft completes (trigger autosave). */
   onAiDone?: (json: Record<string, unknown>) => void;
 }
@@ -92,6 +94,7 @@ export const Editor = memo(function Editor({
   aiEnabled,
   aiConfig,
   onAiDone,
+  editable = true,
 }: EditorProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
@@ -112,6 +115,7 @@ export const Editor = memo(function Editor({
   );
 
   const editor = useEditor({
+    editable,
     extensions: [
       ...CONTENT_EXTENSIONS,
       Placeholder.configure({ placeholder: "Type '/' for commands…" }),
@@ -156,9 +160,15 @@ export const Editor = memo(function Editor({
     },
     onUpdate: ({ editor }) => {
       setIsEmpty(!docHasText(editor));
+      // Opening a toggle still changes the document when it's read-only. Don't save that.
+      if (!editor.isEditable) return;
       onChange(editor.getJSON() as Record<string, unknown>);
     },
   });
+
+  useEffect(() => {
+    if (editor && editor.isEditable !== editable) editor.setEditable(editable, false);
+  }, [editor, editable]);
 
   const handleAiMarkdown = useCallback(
     (markdown: string) => {
@@ -182,7 +192,7 @@ export const Editor = memo(function Editor({
   );
 
   const showAiCard =
-    aiEnabled && !!aiConfig && !!editor && (isEmpty || aiStreaming);
+    editable && aiEnabled && !!aiConfig && !!editor && (isEmpty || aiStreaming);
 
   return (
     <div
