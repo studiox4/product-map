@@ -271,7 +271,9 @@ export default function App() {
               path="/invite/:token"
               element={
                 <Suspense fallback={<RouteFallback />}>
-                  <AcceptInvitePage />
+                  <DesignScope>
+                    <AcceptInvitePage />
+                  </DesignScope>
                 </Suspense>
               }
             />
