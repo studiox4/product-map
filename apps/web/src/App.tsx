@@ -2,11 +2,13 @@ import { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import AppShell from '@/components/AppShell';
+import { Frame } from '@/components/frame/Frame';
 import { NewProjectDialog } from '@/components/NewProjectDialog';
 import Dashboard from '@/routes/Dashboard';
 import Login from '@/routes/Login';
 import Register from '@/routes/Register';
 import { AuthProvider, RequireAuth } from '@/lib/auth';
+import { DesignScope, useNewDesign } from '@/lib/design';
 import { ActiveProjectProvider, ProjectProvider, useActiveProject } from '@/lib/project';
 import { Skeleton } from '@productmap/ui';
 import { appRoutes } from '@/lib/routes';
@@ -69,11 +71,12 @@ function RouteFallback() {
  * Authed area shell. Reads the active-project context (provided by the route
  * wrapper) and gates on first-run: while the project list loads, render
  * nothing; with no projects, render the FirstRun create gate; otherwise the
- * full AppShell.
+ * full shell: the new Frame when the NEW_DESIGN setting is on, else AppShell.
  */
 function AuthedShell() {
   const { projects, isLoading } = useActiveProject();
-  if (isLoading) return null;
+  const design = useNewDesign();
+  if (isLoading || design.isLoading) return null;
   if (projects.length === 0) {
     return (
       <Suspense fallback={<RouteFallback />}>
@@ -83,7 +86,7 @@ function AuthedShell() {
   }
   return (
     <>
-      <AppShell />
+      {design.isNew ? <Frame /> : <AppShell />}
       {/* "New project…" (switcher) → ?new=1 opens this dialog for callers who
           already have projects; zero-project users get FirstRun above. */}
       <NewProjectDialog />
@@ -98,8 +101,8 @@ export default function App() {
         <AuthProvider>
           <Routes>
             {/* Public routes — no auth required. */}
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
+            <Route path="/login" element={<DesignScope><Login /></DesignScope>} />
+            <Route path="/register" element={<DesignScope><Register /></DesignScope>} />
             {/* Demo boot — public; spins up the in-page demo then redirects to /app. */}
             <Route
               path="/demo"
@@ -123,9 +126,11 @@ export default function App() {
               path="/app"
               element={
                 <RequireAuth>
-                  <ActiveProjectProvider>
-                    <AuthedShell />
-                  </ActiveProjectProvider>
+                  <DesignScope>
+                    <ActiveProjectProvider>
+                      <AuthedShell />
+                    </ActiveProjectProvider>
+                  </DesignScope>
                 </RequireAuth>
               }
             >
@@ -276,11 +281,13 @@ export default function App() {
               path="/app/docs/:id/read"
               element={
                 <RequireAuth>
-                  <ProjectProvider>
-                    <Suspense fallback={<RouteFallback />}>
-                      <ReaderView />
-                    </Suspense>
-                  </ProjectProvider>
+                  <DesignScope>
+                    <ProjectProvider>
+                      <Suspense fallback={<RouteFallback />}>
+                        <ReaderView />
+                      </Suspense>
+                    </ProjectProvider>
+                  </DesignScope>
                 </RequireAuth>
               }
             />

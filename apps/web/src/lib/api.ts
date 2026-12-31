@@ -25,6 +25,7 @@ import type {
   NotificationPrefs,
   OverviewResponse,
   Project,
+  PublicConfig,
   QuickLoginUser,
   UnreadCount,
   User,
@@ -246,6 +247,16 @@ export function useMe() {
     },
     retry: false,
     staleTime: 60_000,
+  });
+}
+
+/** Install-wide settings. Fetched once; a failure means every setting at its default. */
+export function usePublicConfig() {
+  return useQuery({
+    queryKey: ['public-config'],
+    queryFn: () => fetchJson<PublicConfig>('/api/config'),
+    retry: false,
+    staleTime: Infinity,
   });
 }
 

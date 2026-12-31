@@ -1,5 +1,7 @@
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
+import type { PublicConfig } from '@productmap/shared';
+import { config } from './config';
 import { authRoutes } from './routes/auth';
 import { requireAuth, requireAdmin } from './middleware/auth';
 import { isSameOrigin } from './lib/rate-limit';
@@ -20,6 +22,8 @@ import { notificationsRoutes } from './routes/notifications';
 
 export const app = new Hono()
   .get('/api/healthz', (c) => c.json({ ok: true }))
+  // Install-wide settings the web app needs before anyone signs in. No secrets.
+  .get('/api/config', (c) => c.json<PublicConfig>({ newDesign: config.newDesign }))
   .route('/api/auth', authRoutes)
   // Global gate: CSRF origin check on mutations + auth on everything except the
   // public allowlist. (/api/auth/* runs its own origin+rate guard, so it's
@@ -31,6 +35,7 @@ export const app = new Hono()
     const isPublic =
       isAuthPath ||
       p === '/api/healthz' ||
+      p === '/api/config' ||
       (p.startsWith('/api/share/') && c.req.method === 'GET') ||
       p.startsWith('/api/intake/');
     if (c.req.method !== 'GET' && !isPublic && !isSameOrigin(c)) {

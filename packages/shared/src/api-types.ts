@@ -10,6 +10,8 @@ export interface Membership { userId: string; projectId: string; role: MemberRol
 export interface User { id: string; name: string; color: string; role: 'admin' | 'member'; createdAt?: string; }
 /** One row of the local-only quick login list (GET /api/auth/quick-login). */
 export interface QuickLoginUser extends User { projects: { name: string; role: MemberRole }[]; }
+/** Install-wide settings, readable without signing in (GET /api/config). */
+export interface PublicConfig { newDesign: boolean; }
 export type VoteValue = 1 | -1;
 export interface VoteSummary { score: number; boosts: number; cools: number; myVote: VoteValue | 0; }
 export interface Feature extends VoteSummary {

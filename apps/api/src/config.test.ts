@@ -121,6 +121,27 @@ describe('loadConfig — mail', () => {
   });
 });
 
+describe('loadConfig — new design', () => {
+  function newDesign(flag?: string, nodeEnv?: string) {
+    vi.stubEnv('AUTH_SECRET', 'secret');
+    vi.stubEnv('NEW_DESIGN', flag);
+    vi.stubEnv('NODE_ENV', nodeEnv);
+    return loadConfig().newDesign;
+  }
+
+  it('is off by default', () => {
+    expect(newDesign()).toBe(false);
+    expect(newDesign('')).toBe(false);
+    expect(newDesign('0')).toBe(false);
+  });
+
+  it('turns on with the setting, in production too', () => {
+    expect(newDesign('1')).toBe(true);
+    expect(newDesign('true')).toBe(true);
+    expect(newDesign('1', 'production')).toBe(true);
+  });
+});
+
 describe('loadConfig — quick login', () => {
   const LOCAL = 'postgres://localhost:5432/productmap';
 

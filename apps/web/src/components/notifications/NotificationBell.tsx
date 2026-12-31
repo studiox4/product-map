@@ -5,7 +5,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@product
 import { useUnreadCount } from '@/lib/api';
 import { NotificationPanel } from './NotificationPanel';
 
-export function NotificationBell() {
+/** `announce` is off on a second bell, so one new notification makes one toast. */
+export function NotificationBell({ announce = true }: { announce?: boolean }) {
   const { data } = useUnreadCount();
   const count = data?.count ?? 0;
   const [open, setOpen] = useState(false);
@@ -13,11 +14,11 @@ export function NotificationBell() {
 
   // Toast when the unread count increases between polls (not on first load).
   useEffect(() => {
-    if (prev.current !== null && count > prev.current) {
+    if (announce && prev.current !== null && count > prev.current) {
       toast('You have a new notification');
     }
     prev.current = count;
-  }, [count]);
+  }, [count, announce]);
 
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>

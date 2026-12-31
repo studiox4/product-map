@@ -49,6 +49,9 @@ export default {
         wash: 'var(--pm-wash)',
         inset: 'var(--pm-inset)',
         panel: 'var(--pm-panel)',
+        // New design only (src/design.css).
+        desk: 'var(--pm-desk)',
+        dot: 'var(--pm-dot)',
         line: {
           DEFAULT: 'var(--pm-line)',
           strong: 'var(--pm-line-strong)',

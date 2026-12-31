@@ -1,0 +1,214 @@
+/* ============================================================
+   New design (NEW_DESIGN setting). Everything here is scoped to
+   <html data-design="new">, set by DesignScope in lib/design.tsx,
+   so the current look is untouched while the setting is off.
+
+   Color meaning: pink = customers, yellow = waiting on you,
+   blue = the line and agents, green = results, red = late.
+   ============================================================ */
+:root[data-design='new'] {
+  --pm-ink: #1a1c2b;
+  --pm-body: #33374c;
+  --pm-muted: #565a70;
+  --pm-action: #1f37a8;
+  --pm-action-soft: #e2e8fb;
+  --pm-sage: #1a6638;
+  --pm-sage-soft: #def5e5;
+  --pm-warm: #7a4f00;
+  --pm-warm-soft: #fff0bd;
+  --pm-cool: #0c5f6e;
+  --pm-cool-soft: #daf2f6;
+  --pm-grape: #763585;
+  --pm-grape-soft: #f8e9fb;
+  --pm-violet: #473ba6;
+  --pm-violet-soft: #ece9fe;
+
+  /* The desk (side bar), the logo's dot, the line, and what waits on you */
+  --pm-desk: #d9dbe6;
+  --pm-dot: #d6336c;
+  --pm-track: #c4c8da;
+  --pm-wait: #ffe27a;
+  --pm-on-wait: #1a1c2b;
+  --pm-on-action: #ffffff;
+
+  /* One tint per step, in order along the line. Never yellow or red. */
+  --pm-step-heard: #ffe9ef;
+  --pm-step-goal: #f8e9fb;
+  --pm-step-spec: #ece9fe;
+  --pm-step-build: #e2edff;
+  --pm-step-ship: #daf2f6;
+  --pm-step-result: #def5e5;
+
+  --pm-field: #ffffff;
+  --pm-surface-rgb: 255 255 255;
+  --pm-wash: #f0f1f7;
+  --pm-inset: #f0f1f7;
+  --pm-panel: #f6f7fb;
+  --pm-selected: #e9edfb;
+  --pm-line: #dcdfe9;
+  --pm-line-strong: #c4c8da;
+  --pm-dash: #c4c8da;
+  --pm-quote: #f6f7fb;
+  --pm-code: #f0f1f7;
+  --pm-stripe: #f6f7fb;
+
+  /* Flat: an outline where the current look casts a shadow */
+  --pm-shadow-card: 0 0 0 1.5px #dcdfe9;
+  --pm-shadow-card-hover: 0 0 0 2px #c4c8da;
+  --pm-shadow-sm: 0 0 0 1px #dcdfe9;
+  --pm-bar-shadow: transparent;
+
+  --background: 0 0% 100%;
+  --foreground: 233 25% 14%;
+  --card: 0 0% 100%;
+  --card-foreground: 233 25% 14%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 233 25% 14%;
+  --primary: 229 69% 39%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 231 30% 95%;
+  --secondary-foreground: 233 25% 14%;
+  --muted: 231 30% 95%;
+  --muted-foreground: 231 13% 39%;
+  --accent: 231 30% 95%;
+  --accent-foreground: 233 25% 14%;
+  --destructive: 3 72% 38%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 226 23% 89%;
+  --input: 229 23% 81%;
+  --ring: 229 69% 39%;
+}
+
+:root.dark[data-design='new'] {
+  --pm-ink: #ecebf3;
+  --pm-body: #cfd1e0;
+  --pm-muted: #a9adc2;
+  --pm-action: #b3c2ff;
+  --pm-action-soft: #2c3558;
+  --pm-sage: #93dba9;
+  --pm-sage-soft: #213a2d;
+  --pm-warm: #ffd98a;
+  --pm-warm-soft: #40351a;
+  --pm-cool: #8fdbe8;
+  --pm-cool-soft: #1f3944;
+  --pm-grape: #e3b4ef;
+  --pm-grape-soft: #33283c;
+  --pm-violet: #c3bcff;
+  --pm-violet-soft: #2f2d4a;
+
+  --pm-desk: #13141d;
+  --pm-dot: #ff8fab;
+  --pm-track: #4a4e67;
+  --pm-on-action: #13141d;
+
+  --pm-step-heard: #33262f;
+  --pm-step-goal: #33283c;
+  --pm-step-spec: #2f2d4a;
+  --pm-step-build: #253550;
+  --pm-step-ship: #1f3944;
+  --pm-step-result: #213a2d;
+
+  --pm-field: #20222e;
+  --pm-surface-rgb: 32 34 46;
+  --pm-wash: #2a2c3b;
+  --pm-inset: #2a2c3b;
+  --pm-panel: #262837;
+  --pm-selected: #2c3558;
+  --pm-line: #383b4c;
+  --pm-line-strong: #4a4e67;
+  --pm-dash: #4a4e67;
+  --pm-quote: #262837;
+  --pm-code: #2a2c3b;
+  --pm-stripe: #262837;
+
+  --pm-shadow-card: 0 0 0 1.5px #383b4c;
+  --pm-shadow-card-hover: 0 0 0 2px #4a4e67;
+  --pm-shadow-sm: 0 0 0 1px #383b4c;
+
+  --background: 231 18% 15%;
+  --foreground: 248 25% 94%;
+  --card: 231 18% 15%;
+  --card-foreground: 248 25% 94%;
+  --popover: 231 18% 15%;
+  --popover-foreground: 248 25% 94%;
+  --primary: 228 100% 85%;
+  --primary-foreground: 234 21% 9%;
+  --secondary: 233 17% 20%;
+  --secondary-foreground: 248 25% 94%;
+  --muted: 233 17% 20%;
+  --muted-foreground: 230 17% 71%;
+  --accent: 233 17% 20%;
+  --accent-foreground: 248 25% 94%;
+  --destructive: 6 100% 78%;
+  --destructive-foreground: 234 21% 9%;
+  --border: 231 15% 26%;
+  --input: 232 16% 35%;
+  --ring: 228 100% 85%;
+}
+
+/* Paint the page itself, so a gap above the content never shows another color. */
+:root[data-design='new'],
+[data-design='new'] body {
+  background: var(--pm-field);
+}
+
+[data-design='new'] body,
+[data-design='new'] .font-sans,
+[data-design='new'] .font-display,
+[data-design='new'] .ProseMirror :is(h1, h2, h3) {
+  font-family: 'Instrument Sans', system-ui, sans-serif;
+}
+
+/* The dark action color is pale, so white text on it can't be read. */
+[data-design='new'] .bg-action.text-white {
+  color: var(--pm-on-action);
+}
+
+/* ---- The frame (components/frame) ---- */
+
+/* The logo's line runs beside the side bar links; its dot marks where you are. */
+.pm-rail {
+  position: relative;
+}
+.pm-rail::before {
+  content: '';
+  position: absolute;
+  left: -11px;
+  top: 14px;
+  bottom: 14px;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--pm-track);
+}
+.pm-rail [aria-current='page']::before {
+  content: '';
+  position: absolute;
+  left: -16px;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: var(--pm-dot);
+  box-shadow: 0 0 0 3.5px var(--pm-desk);
+}
+
+/* Phone bar: the same dot, on the top edge of the open tab. */
+.pm-tabbar [aria-current='page']::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: var(--pm-dot);
+}
+
+/* Toasts clear the phone bar. */
+@media (max-width: 767px) {
+  [data-design='new'] [data-sonner-toaster] {
+    bottom: calc(76px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
