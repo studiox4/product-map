@@ -1,8 +1,9 @@
 import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
-import { and, asc, desc, eq, isNull } from 'drizzle-orm';
+import { createMiddleware } from 'hono/factory';
+import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
 import { templateCreate, templateUpdate, archiveBody } from '@productmap/shared';
-import { templates } from '@productmap/db/schema';
+import { memberships, templates } from '@productmap/db/schema';
 import type { Context } from 'hono';
 import { db } from '../db';
 import { tiptapToMarkdown } from '../lib/markdown';
@@ -19,7 +20,28 @@ function validationHook(result: { success: boolean; error?: unknown }, c: Contex
   }
 }
 
+/**
+ * Templates belong to the whole install, not to one project, so there is no
+ * project role to check. Reading is open to everyone signed in. Changing them
+ * takes an instance admin, or someone who can edit at least one project.
+ */
+const requireTemplateEditor = createMiddleware<CurrentUserEnv>(async (c, next) => {
+  if (c.req.method === 'GET') return next();
+  const user = c.get('currentUser');
+  if (!user) return c.json({ error: 'unauthorized' }, 401);
+  if (user.role !== 'admin') {
+    const [canEdit] = await db
+      .select({ projectId: memberships.projectId })
+      .from(memberships)
+      .where(and(eq(memberships.userId, user.id), inArray(memberships.role, ['editor', 'owner'])))
+      .limit(1);
+    if (!canEdit) return c.json({ error: 'forbidden' }, 403);
+  }
+  await next();
+});
+
 export const templatesRoutes = new Hono<CurrentUserEnv>()
+  .use('*', requireTemplateEditor)
   // GET /api/templates?type=&includeArchived= → Template[] (defaults first, then name)
   .get('/', async (c) => {
     const type = c.req.query('type');
