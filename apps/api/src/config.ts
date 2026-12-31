@@ -42,6 +42,8 @@ export interface AppConfig {
   mail: MailConfig | null;
   /** Local testing only: passwordless sign-in as any active user (see quickLoginBlocker). */
   quickLogin: boolean;
+  /** Show the redesigned app. Off by default while it is being built. */
+  newDesign: boolean;
 }
 
 const bool = (v: string | undefined) => v === 'true' || v === '1';
@@ -123,6 +125,7 @@ export function loadConfig(): AppConfig {
     appUrl: env('APP_URL') ?? 'http://localhost:5173',
     mail,
     quickLogin: quickLoginRequested && !blocker,
+    newDesign: bool(env('NEW_DESIGN')),
   };
 }
 

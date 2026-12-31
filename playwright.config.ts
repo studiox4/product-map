@@ -8,6 +8,8 @@ export default defineConfig({
   // Auto-retry transient UI-timing flakes on shared CI runners (peek latency,
   // key-press/focus races). Local runs don't retry so flakes surface.
   retries: process.env.CI ? 2 : 0,
+  // CI uploads playwright-report/, which only the html reporter writes.
+  reporter: process.env.CI ? [['dot'], ['html', { open: 'never' }]] : 'list',
   globalSetup: './e2e/helpers.ts',
   use: {
     baseURL: 'http://localhost:5173',

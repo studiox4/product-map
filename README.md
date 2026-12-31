@@ -100,6 +100,16 @@ QUICK_LOGIN=1 pnpm dev
 
 New accounts from Settings → Users show up in the list too. It is off by default. The API ignores the flag when `NODE_ENV=production` or when `DATABASE_URL` is not on localhost, and only answers requests addressed to localhost. Production web builds leave the list out.
 
+### New design (in progress)
+
+The redesign is being built behind a setting. It is off by default. Turn it on with `NEW_DESIGN=1`:
+
+```bash
+NEW_DESIGN=1 pnpm dev
+```
+
+So far it covers the frame: colors, type, logo, side bar and phone bar. Pages that have not been rebuilt yet open inside it as they are today.
+
 ### Scripts
 
 | Command | What it does |

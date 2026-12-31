@@ -58,9 +58,11 @@ import { TOGGLE_COMMENTS_EVENT } from './useGlobalShortcuts';
 interface CommandPaletteProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Step to open on, for a button that already knows what to create. */
+  startPage?: PalettePage | null;
 }
 
-type Page = { kind: 'create-feature'; horizon: Horizon } | { kind: 'new-doc' };
+export type PalettePage = { kind: 'create-feature'; horizon: Horizon } | { kind: 'new-doc' };
 
 const NAV_TARGETS = [
   { to: appRoutes.dashboard, label: 'Overview', icon: LayoutDashboard },
@@ -84,7 +86,7 @@ const THEME_OPTIONS: { theme: Theme; label: string; icon: typeof Sun }[] = [
  * recents. Mounted once in AppShell; content (and its queries) only exist
  * while the dialog is open.
  */
-export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
+export function CommandPalette({ open, onOpenChange, startPage = null }: CommandPaletteProps) {
   // Lives outside the dialog so the doc flow survives the palette closing.
   const [docFeature, setDocFeature] = useState<FeatureWithDocs | null>(null);
 
@@ -92,6 +94,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
     <>
       <CommandDialog open={open} onOpenChange={onOpenChange}>
         <PaletteContent
+          startPage={startPage}
           close={() => onOpenChange(false)}
           onPickDocFeature={(feature) => {
             onOpenChange(false);
@@ -113,9 +116,11 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
 }
 
 function PaletteContent({
+  startPage,
   close,
   onPickDocFeature,
 }: {
+  startPage: PalettePage | null;
   close: () => void;
   onPickDocFeature: (feature: FeatureWithDocs) => void;
 }) {
@@ -123,7 +128,7 @@ function PaletteContent({
   const navigate = useNavigate();
   const location = useLocation();
   const [search, setSearch] = useState('');
-  const [page, setPage] = useState<Page | null>(null);
+  const [page, setPage] = useState<PalettePage | null>(startPage);
 
   const features = useFeatures().data ?? [];
   const docs = useAllDocuments().data ?? [];
@@ -155,7 +160,7 @@ function PaletteContent({
     navigateWithTransition(() => navigate(to));
   };
 
-  const openPage = (next: Page) => {
+  const openPage = (next: PalettePage) => {
     setPage(next);
     setSearch('');
   };
