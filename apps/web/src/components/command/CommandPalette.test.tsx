@@ -218,6 +218,35 @@ describe('CommandPalette', () => {
     expect(screen.queryByPlaceholderText(/created in Later/i)).toBeNull();
   });
 
+  it('creates the feature when Enter comes right after the last letter', async () => {
+    const posted: unknown[] = [];
+    server.use(
+      http.post(`/api/projects/${TEST_PROJECT_ID}/features`, async ({ request }) => {
+        posted.push(await request.json());
+        return HttpResponse.json(
+          makeFeature({ id: 'f-new', title: 'Typed fast', horizon: 'later' }),
+          { status: 201 },
+        );
+      }),
+    );
+    renderHarness();
+    await user().type(await openPalette(), 'new feature in later');
+    await user().click(await screen.findByText(/New feature in Later…/));
+    const titleInput = await screen.findByPlaceholderText<HTMLInputElement>(/created in Later/i);
+
+    // Real events in one go. userEvent and fireEvent wait for React to settle
+    // in between, which hides what a fast typist runs into.
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    setValue.call(titleInput, 'Typed fast');
+    titleInput.dispatchEvent(new Event('input', { bubbles: true }));
+    titleInput.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+    );
+
+    expect(await screen.findByText('feature page')).toBeTruthy();
+    expect(posted).toEqual([expect.objectContaining({ title: 'Typed fast', horizon: 'later' })]);
+  });
+
   it('shows recents in order, most recent first, capped at 5', async () => {
     recordRecent({ kind: 'feature', id: 'f1', title: 'Rich markdown editor' });
     recordRecent({ kind: 'doc', id: 'd1', title: 'Editor PRD' });
