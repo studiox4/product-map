@@ -6,7 +6,7 @@ import { projects, memberships, users, invites, projectFavorites } from '@produc
 import { nanoid } from 'nanoid';
 import { db } from '../db';
 import { uniqueSlug } from '../lib/slug';
-import { requireMembership, type MembershipEnv } from '../middleware/membership';
+import { requireAnyEditor, requireMembership, type MembershipEnv } from '../middleware/membership';
 import { config } from '../config';
 import { createMailer, inviteEmail } from '../lib/mailer';
 import { fanOutInviteNotification } from '../lib/notifications';
@@ -32,7 +32,7 @@ export const projectsRoutes = new Hono<MembershipEnv>()
       .where(and(eq(memberships.userId, user.id), archFilter));
     return c.json(rows.map((r) => ({ ...r, slug: r.slug ?? '' })));
   })
-  .post('/', zValidator('json', projectCreate, bad), async (c) => {
+  .post('/', requireAnyEditor, zValidator('json', projectCreate, bad), async (c) => {
     const user = c.get('currentUser');
     const input = c.req.valid('json');
     const project = await db.transaction(async (tx) => {

@@ -81,10 +81,36 @@ const json = (method: string, body: unknown, h: Record<string, string>) => ({ me
 describe('project CRUD', () => {
   it('POST /api/projects creates a project with the creator as owner', async () => {
     const u = await createTestUser({ role: 'member' });
+    await addMembership(u.id, (await createTestProject('First')).id, 'editor');
     const res = await app.request('/api/projects', json('POST', { name: 'New' }, await auth(u)));
     expect(res.status).toBe(201);
     const body = await res.json();
     expect(body.name).toBe('New'); expect(body.role).toBe('owner');
+  });
+  it.each(['editor', 'owner'] as const)('POST /api/projects lets an %s of another project start one', async (role) => {
+    const u = await createTestUser({ role: 'member' });
+    await addMembership(u.id, (await createTestProject('First')).id, role);
+    const res = await app.request('/api/projects', json('POST', { name: 'New' }, await auth(u)));
+    expect(res.status).toBe(201);
+  });
+  it('POST /api/projects refuses a viewer, who would gain the shared templates with it', async () => {
+    const u = await createTestUser({ role: 'member' });
+    const p = await createTestProject('First');
+    await addMembership(u.id, p.id, 'viewer');
+    const res = await app.request('/api/projects', json('POST', { name: 'Mine' }, await auth(u)));
+    expect(res.status).toBe(403);
+    const list = await app.request('/api/projects', { headers: await auth(u) });
+    expect((await list.json()).map((x: any) => x.name)).toEqual(['First']);
+    const template = await app.request('/api/templates', json('POST', { type: 'prd', name: 'Mine' }, await auth(u)));
+    expect(template.status).toBe(403);
+  });
+  it('POST /api/projects refuses someone in no project, and lets an admin start the first one', async () => {
+    const u = await createTestUser({ role: 'member' });
+    const no = await app.request('/api/projects', json('POST', { name: 'Mine' }, await auth(u)));
+    expect(no.status).toBe(403);
+    const admin = await createTestUser({ role: 'admin' });
+    const yes = await app.request('/api/projects', json('POST', { name: 'First' }, await auth(admin)));
+    expect(yes.status).toBe(201);
   });
   it('GET /api/projects lists only the caller projects; super-admin sees all', async () => {
     const a = await createTestUser({ role: 'member' });
