@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { matchPath, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
@@ -36,7 +36,7 @@ import {
   useUpdateFeature,
   useVote,
 } from '@/lib/api';
-import { useProjectId } from '@/lib/project';
+import { useCanEdit, useProjectId } from '@/lib/project';
 import { demoReady } from '@/demo/demoState';
 import { setTheme, type Theme } from '@/lib/theme';
 import { navigateWithTransition } from '@/lib/transitions';
@@ -84,7 +84,7 @@ const THEME_OPTIONS: { theme: Theme; label: string; icon: typeof Sun }[] = [
 /**
  * ⌘K command palette (spec 1.2): navigate, create, context actions, theme,
  * recents. Mounted once in AppShell; content (and its queries) only exist
- * while the dialog is open.
+ * while the dialog is open. Viewers get no create, move or vote commands.
  */
 export function CommandPalette({ open, onOpenChange, startPage = null }: CommandPaletteProps) {
   // Lives outside the dialog so the doc flow survives the palette closing.
@@ -125,10 +125,11 @@ function PaletteContent({
   onPickDocFeature: (feature: FeatureWithDocs) => void;
 }) {
   const pid = useProjectId();
+  const canEdit = useCanEdit();
   const navigate = useNavigate();
   const location = useLocation();
   const [search, setSearch] = useState('');
-  const [page, setPage] = useState<PalettePage | null>(startPage);
+  const [page, setPage] = useState<PalettePage | null>(canEdit ? startPage : null);
 
   const features = useFeatures().data ?? [];
   const docs = useAllDocuments().data ?? [];
@@ -160,14 +161,21 @@ function PaletteContent({
     navigateWithTransition(() => navigate(to));
   };
 
+  // What was last sent, so that a second or held Enter can't send it again. A
+  // ref, because isPending is a render behind, and is false again while the
+  // palette fades out after the feature is made.
+  const sent = useRef<string | null>(null);
+
   const openPage = (next: PalettePage) => {
+    sent.current = null;
     setPage(next);
     setSearch('');
   };
 
-  const submitCreateFeature = (horizon: Horizon) => {
-    const title = search.trim();
-    if (!title || createFeature.isPending) return;
+  const submitCreateFeature = (horizon: Horizon, title = search.trim()) => {
+    const key = `${horizon}:${title}`;
+    if (!title || createFeature.isPending || sent.current === key) return;
+    sent.current = key;
     createFeature.mutate(
       { title, horizon },
       {
@@ -175,7 +183,10 @@ function PaletteContent({
           recordRecent({ kind: 'feature', id: feature.id, title: feature.title });
           go(appRoutes.feature(feature.id));
         },
-        onError: () => toast.error(`Couldn't create '${title}'`),
+        onError: () => {
+          sent.current = null;
+          toast.error(`Couldn't create '${title}'`);
+        },
       },
     );
   };
@@ -226,6 +237,13 @@ function PaletteContent({
           if (e.key === 'Backspace' && search === '' && page) {
             e.preventDefault();
             setPage(null);
+          }
+          // cmdk marks the Create row as picked a moment after the text changes,
+          // and ignores Enter until then. There is only one thing to do here, so
+          // do it without waiting. preventDefault stops cmdk from doing it again.
+          if (e.key === 'Enter' && page?.kind === 'create-feature' && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            submitCreateFeature(page.horizon, e.currentTarget.value.trim());
           }
         }}
       />
@@ -291,10 +309,10 @@ function PaletteContent({
               </>
             ) : null}
 
-            {(contextFeature || contextDocId) && (
+            {((contextFeature && canEdit) || contextDocId) && (
               <>
                 <CommandGroup heading="Actions">
-                  {contextFeature ? (
+                  {contextFeature && canEdit ? (
                     <>
                       {HORIZONS.filter((h) => h !== contextFeature.horizon).map((horizon) => (
                         <CommandItem
@@ -386,33 +404,37 @@ function PaletteContent({
             </CommandGroup>
             <CommandSeparator />
 
-            <CommandGroup heading="Create">
-              {HORIZONS.map((horizon) => (
-                <CommandItem
-                  key={horizon}
-                  value={`create-feature-${horizon} new feature in ${HORIZON_LABELS[horizon]}`}
-                  onSelect={() => openPage({ kind: 'create-feature', horizon })}
-                >
-                  <Plus aria-hidden />
-                  New feature in {HORIZON_LABELS[horizon]}…
-                </CommandItem>
-              ))}
-              <CommandItem
-                value="create-idea new idea"
-                onSelect={() => go(`${appRoutes.inbox}?new=1`)}
-              >
-                <Lightbulb aria-hidden />
-                New idea…
-              </CommandItem>
-              <CommandItem
-                value="create-doc new doc"
-                onSelect={() => openPage({ kind: 'new-doc' })}
-              >
-                <FileText aria-hidden />
-                New doc…
-              </CommandItem>
-            </CommandGroup>
-            <CommandSeparator />
+            {canEdit ? (
+              <>
+                <CommandGroup heading="Create">
+                  {HORIZONS.map((horizon) => (
+                    <CommandItem
+                      key={horizon}
+                      value={`create-feature-${horizon} new feature in ${HORIZON_LABELS[horizon]}`}
+                      onSelect={() => openPage({ kind: 'create-feature', horizon })}
+                    >
+                      <Plus aria-hidden />
+                      New feature in {HORIZON_LABELS[horizon]}…
+                    </CommandItem>
+                  ))}
+                  <CommandItem
+                    value="create-idea new idea"
+                    onSelect={() => go(`${appRoutes.inbox}?new=1`)}
+                  >
+                    <Lightbulb aria-hidden />
+                    New idea…
+                  </CommandItem>
+                  <CommandItem
+                    value="create-doc new doc"
+                    onSelect={() => openPage({ kind: 'new-doc' })}
+                  >
+                    <FileText aria-hidden />
+                    New doc…
+                  </CommandItem>
+                </CommandGroup>
+                <CommandSeparator />
+              </>
+            ) : null}
 
             <CommandGroup heading="Theme">
               {THEME_OPTIONS.map(({ theme, label, icon: Icon }) => (

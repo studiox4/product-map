@@ -155,3 +155,18 @@ describe('SharingBlock', () => {
     expect(localStorage.getItem(SHARE_URL_KEY)).toBeNull();
   });
 });
+
+describe('SharingBlock for a viewer', () => {
+  it('can copy a link this browser knows, but not revoke it', async () => {
+    server.use(
+      http.get('/api/projects', () =>
+        HttpResponse.json([{ id: 'p-test', name: 'Test Project', role: 'viewer' }]),
+      ),
+    );
+    localStorage.setItem(SHARE_URL_KEY, '/share/tok-abc');
+    renderBlock();
+    expect(await screen.findByRole('textbox', { name: 'Share link' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Copy' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Revoke link' })).toBeNull();
+  });
+});

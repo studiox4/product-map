@@ -18,6 +18,7 @@ import {
   useUpdatePlanEntry,
   useWorkspaceActivity,
 } from '@/lib/api';
+import { useCanEdit } from '@/lib/project';
 import { FeatureDetailPanel } from '@/components/board/FeatureDetailPanel';
 import { GanttChart } from '@/components/gantt/GanttChart';
 import { PlanSwitcher } from '@/components/gantt/PlanSwitcher';
@@ -36,6 +37,7 @@ function formatRange(start: string | null | undefined, end: string | null | unde
 export default function RoadmapPage() {
   const { data: features, isLoading, isError, refetch } = useFeatures();
   const updateFeature = useUpdateFeature();
+  const canEdit = useCanEdit();
   const [searchParams] = useSearchParams();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [highlightId, setHighlightId] = useState<string | null>(null);
@@ -196,9 +198,13 @@ export default function RoadmapPage() {
           <p className="mt-1 text-sm text-muted-foreground">
             {historyMode
               ? 'Time travel — scrub to replay how the roadmap evolved. Read-only until you come back to now.'
-              : scenarioMode
-                ? 'Scenario draft — drag bars and recolor horizons freely; nothing is real until you apply.'
-                : 'Drag a bar to move its dates, drag its right edge to resize, or click it for details.'}
+              : !canEdit
+                ? scenarioMode
+                  ? 'Scenario draft: one way the schedule could go.'
+                  : 'Click a bar for details.'
+                : scenarioMode
+                  ? 'Scenario draft — drag bars and recolor horizons freely; nothing is real until you apply.'
+                  : 'Drag a bar to move its dates, drag its right edge to resize, or click it for details.'}
           </p>
         </div>
         <div className="flex shrink-0 flex-wrap items-center justify-start gap-2 md:justify-end">
@@ -206,6 +212,7 @@ export default function RoadmapPage() {
           plans={plansQuery.data ?? []}
           activePlanId={activePlanId}
           onSelect={selectPlan}
+          readOnly={!canEdit}
           creating={createPlan.isPending}
           onCreate={(name) =>
             createPlan.mutate(
@@ -254,7 +261,11 @@ export default function RoadmapPage() {
           data-testid="history-toggle"
           aria-pressed={historyMode}
           disabled={scenarioMode}
-          title={scenarioMode ? 'History is unavailable while editing a scenario' : undefined}
+          title={
+            scenarioMode
+              ? `History is unavailable while ${canEdit ? 'editing' : 'viewing'} a scenario`
+              : undefined
+          }
           onClick={() => (historyMode ? exitHistory() : setHistoryMode(true))}
           className={`flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium outline-none transition-all duration-150 ease-out focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 ${
             historyMode
@@ -305,6 +316,7 @@ export default function RoadmapPage() {
           diff={planDiff}
           onApply={handleApply}
           applying={applyPlan.isPending}
+          readOnly={!canEdit}
         />
       )}
 
@@ -333,7 +345,8 @@ export default function RoadmapPage() {
               dependencyEdges={dependenciesQuery.data ?? []}
               showCapacity={showCapacity}
               ghostFeatures={scenarioMode && compare ? features : undefined}
-              onHorizonChange={scenarioMode ? changeScenarioHorizon : undefined}
+              onHorizonChange={scenarioMode && canEdit ? changeScenarioHorizon : undefined}
+              readOnly={!canEdit}
             />
           </div>
 
@@ -356,6 +369,7 @@ export default function RoadmapPage() {
               features={unscheduled}
               onSchedule={scheduleFeature}
               onDragChange={setTrayDragging}
+              readOnly={!canEdit}
             />
           )}
         </div>

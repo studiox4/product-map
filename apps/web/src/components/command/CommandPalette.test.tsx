@@ -218,6 +218,67 @@ describe('CommandPalette', () => {
     expect(screen.queryByPlaceholderText(/created in Later/i)).toBeNull();
   });
 
+  it('creates the feature when Enter comes right after the last letter', async () => {
+    const posted: unknown[] = [];
+    server.use(
+      http.post(`/api/projects/${TEST_PROJECT_ID}/features`, async ({ request }) => {
+        posted.push(await request.json());
+        return HttpResponse.json(
+          makeFeature({ id: 'f-new', title: 'Typed fast', horizon: 'later' }),
+          { status: 201 },
+        );
+      }),
+    );
+    renderHarness();
+    await user().type(await openPalette(), 'new feature in later');
+    await user().click(await screen.findByText(/New feature in Later…/));
+    const titleInput = await screen.findByPlaceholderText<HTMLInputElement>(/created in Later/i);
+
+    // Real events in one go. userEvent and fireEvent wait for React to settle
+    // in between, which hides what a fast typist runs into.
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    setValue.call(titleInput, 'Typed fast');
+    titleInput.dispatchEvent(new Event('input', { bubbles: true }));
+    titleInput.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+    );
+
+    expect(await screen.findByText('feature page')).toBeTruthy();
+    expect(posted).toEqual([expect.objectContaining({ title: 'Typed fast', horizon: 'later' })]);
+  });
+
+  it('creates one feature however fast Enter is pressed again, and can retry after an error', async () => {
+    let posts = 0;
+    server.use(
+      http.post(`/api/projects/${TEST_PROJECT_ID}/features`, () => {
+        posts += 1;
+        return posts === 1
+          ? HttpResponse.json({ error: 'internal' }, { status: 500 })
+          : HttpResponse.json(makeFeature({ id: 'f-new', title: 'Once' }), { status: 201 });
+      }),
+    );
+    renderHarness();
+    await user().type(await openPalette(), 'new feature in later');
+    await user().click(await screen.findByText(/New feature in Later…/));
+    const titleInput = await screen.findByPlaceholderText(/created in Later/i);
+    await user().type(titleInput, 'Once');
+    const pressTwice = () => {
+      for (let i = 0; i < 2; i++) {
+        titleInput.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+        );
+      }
+    };
+    pressTwice();
+    await waitFor(() => expect(posts).toBe(1));
+    await new Promise((r) => setTimeout(r, 100));
+    expect(posts).toBe(1);
+
+    pressTwice();
+    expect(await screen.findByText('feature page')).toBeTruthy();
+    expect(posts).toBe(2);
+  });
+
   it('shows recents in order, most recent first, capped at 5', async () => {
     recordRecent({ kind: 'feature', id: 'f1', title: 'Rich markdown editor' });
     recordRecent({ kind: 'doc', id: 'd1', title: 'Editor PRD' });
@@ -237,6 +298,26 @@ describe('CommandPalette', () => {
     (decoy as HTMLInputElement).blur();
     await user().keyboard('?');
     expect(await screen.findByRole('dialog', { name: /keyboard shortcuts/i })).toBeTruthy();
+  });
+});
+
+describe('CommandPalette for a viewer', () => {
+  it('finds and opens things, with no create, move or vote commands', async () => {
+    server.use(
+      http.get('/api/projects', () =>
+        HttpResponse.json([
+          { id: TEST_PROJECT_ID, name: 'Test Project', vision: '', aboutMd: '', role: 'viewer' },
+        ]),
+      ),
+    );
+    renderHarness(['/app/features/f1']);
+    await screen.findByText('feature page');
+    await openPalette();
+    expect(await screen.findByText('Feature: Rich markdown editor')).toBeTruthy();
+    expect(screen.getByText('Overview')).toBeTruthy();
+    for (const text of [/^New feature in/, /^New idea/, /^New doc/, /^Move to/, 'Mark shipped', 'Boost', 'Cool']) {
+      expect(screen.queryByText(text)).toBeNull();
+    }
   });
 });
 

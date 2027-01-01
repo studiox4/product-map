@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import type { Template } from '@productmap/shared';
 import { TemplatesTab } from '@/components/settings/TemplatesTab';
+import { ProjectProvider } from '@/lib/project';
 
 vi.mock('sonner', () => ({
   toast: { error: vi.fn(), success: vi.fn() },
@@ -76,7 +77,16 @@ const fixture: Template[] = [
   },
 ];
 
+type Role = 'owner' | 'editor' | 'viewer';
+const projectsHandler = (...roles: Role[]) =>
+  http.get('/api/projects', () =>
+    HttpResponse.json(
+      roles.map((role, i) => ({ id: `p${i}`, name: `Project ${i}`, vision: '', aboutMd: '', role })),
+    ),
+  );
+
 const server = setupServer(
+  projectsHandler('owner'),
   http.get('/api/templates', () => HttpResponse.json(fixture)),
 );
 
@@ -92,9 +102,11 @@ function renderTab() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      <MemoryRouter initialEntries={['/settings/templates']}>
-        <TemplatesTab />
-      </MemoryRouter>
+      <ProjectProvider>
+        <MemoryRouter initialEntries={['/settings/templates']}>
+          <TemplatesTab />
+        </MemoryRouter>
+      </ProjectProvider>
     </QueryClientProvider>,
   );
 }
@@ -161,5 +173,26 @@ describe('TemplatesTab', () => {
         'Set another default for this type first.',
       ),
     );
+  });
+});
+
+describe('TemplatesTab by role', () => {
+  it('someone who only views projects can read templates, but not change them', async () => {
+    server.use(projectsHandler('viewer', 'viewer'));
+    renderTab();
+    const prdGroup = await screen.findByRole('region', { name: 'prd templates' });
+    expect(within(prdGroup).getByRole('button', { name: 'Standard PRD' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^actions for/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /new template/i })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: /archived \(1\)/i }));
+    expect(await screen.findByText('Old BRD')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Restore' })).toBeNull();
+  });
+
+  it('editing any one project is enough, because templates are shared', async () => {
+    // The first project is the active one, and this person only views it.
+    server.use(projectsHandler('viewer', 'editor'));
+    renderTab();
+    expect(await screen.findByRole('button', { name: 'Actions for Standard PRD' })).toBeTruthy();
   });
 });

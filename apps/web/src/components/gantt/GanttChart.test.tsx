@@ -241,3 +241,20 @@ describe('UnscheduledTray', () => {
     expect(screen.getByText(/everything is scheduled/i)).toBeTruthy();
   });
 });
+
+describe('read-only gantt', () => {
+  it('still opens details on click, and lists unscheduled features as text', () => {
+    const onBarClick = vi.fn();
+    const onSchedule = vi.fn();
+    render(
+      <>
+        <GanttChart features={dated} onCommitDates={() => {}} onBarClick={onBarClick} readOnly />
+        <UnscheduledTray features={[dateless]} onSchedule={onSchedule} readOnly />
+      </>,
+    );
+    fireEvent.click(screen.getByTestId('gantt-bar-f1'));
+    expect(onBarClick).toHaveBeenCalledWith(expect.objectContaining({ id: 'f1' }));
+    expect(screen.getByTestId('tray-item-f4').textContent).toBe('ECS deployment');
+    expect(screen.queryByRole('button', { name: /schedule/i })).toBeNull();
+  });
+});

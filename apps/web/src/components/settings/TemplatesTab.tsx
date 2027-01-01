@@ -12,6 +12,7 @@ import {
   useSetDefaultTemplate,
   useTemplates,
 } from '@/lib/api';
+import { useEditsAnyProject } from '@/lib/project';
 import { appRoutes } from '@/lib/routes';
 import { DocTypeChip } from '@/components/DocTypeChip';
 import { Button, Input, Skeleton, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@productmap/ui';
@@ -27,9 +28,11 @@ function DefaultPill() {
 function TemplateRow({
   template,
   onEdit,
+  canEdit,
 }: {
   template: Template;
   onEdit: (id: string) => void;
+  canEdit: boolean;
 }) {
   const duplicate = useDuplicateTemplate();
   const setDefault = useSetDefaultTemplate();
@@ -72,48 +75,50 @@ function TemplateRow({
       <span className="hidden shrink-0 text-xs text-muted-ink sm:block">
         {formatDistanceToNow(new Date(template.updatedAt), { addSuffix: true })}
       </span>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8 shrink-0 text-muted-ink"
-            aria-label={`Actions for ${template.name}`}
-          >
-            <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem onSelect={() => onEdit(template.id)}>
-            Edit
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onSelect={() =>
-              duplicate.mutate(template.id, {
-                onError: () =>
-                  toast.error(`Couldn't duplicate '${template.name}'`),
-              })
-            }
-          >
-            Duplicate
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            disabled={template.isDefault}
-            onSelect={() =>
-              setDefault.mutate(template.id, {
-                onError: (err) =>
-                  toast.error(
-                    apiErrorMessage(err, `Couldn't set '${template.name}' as default`),
-                  ),
-              })
-            }
-          >
-            Set default
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={handleArchive}>Archive</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      {canEdit ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 shrink-0 text-muted-ink"
+              aria-label={`Actions for ${template.name}`}
+            >
+              <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => onEdit(template.id)}>
+              Edit
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() =>
+                duplicate.mutate(template.id, {
+                  onError: () =>
+                    toast.error(`Couldn't duplicate '${template.name}'`),
+                })
+              }
+            >
+              Duplicate
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={template.isDefault}
+              onSelect={() =>
+                setDefault.mutate(template.id, {
+                  onError: (err) =>
+                    toast.error(
+                      apiErrorMessage(err, `Couldn't set '${template.name}' as default`),
+                    ),
+                })
+              }
+            >
+              Set default
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={handleArchive}>Archive</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : null}
     </li>
   );
 }
@@ -184,6 +189,7 @@ export function TemplatesTab() {
   const navigate = useNavigate();
   const templatesQuery = useTemplates({ includeArchived: true });
   const restore = useArchiveTemplate();
+  const canEdit = useEditsAnyProject() === true;
   const [showArchived, setShowArchived] = useState(false);
 
   const { groups, archived } = useMemo(() => {
@@ -227,6 +233,11 @@ export function TemplatesTab() {
 
   return (
     <div className="space-y-8">
+      {canEdit ? null : (
+        <p className="text-sm text-muted-ink">
+          Every project shares these templates. Anyone who can edit a project can change them.
+        </p>
+      )}
       {groups.map(({ type, templates }) => (
         <section key={type} aria-label={`${type} templates`}>
           <header className="mb-3 flex items-center gap-2">
@@ -237,12 +248,16 @@ export function TemplatesTab() {
           </header>
           <ul className="space-y-2">
             {templates.map((t) => (
-              <TemplateRow key={t.id} template={t} onEdit={onEdit} />
+              <TemplateRow key={t.id} template={t} onEdit={onEdit} canEdit={canEdit} />
             ))}
           </ul>
-          <div className="mt-2">
-            <NewTemplateInline type={type} />
-          </div>
+          {canEdit ? (
+            <div className="mt-2">
+              <NewTemplateInline type={type} />
+            </div>
+          ) : templates.length === 0 ? (
+            <p className="text-sm text-muted-ink">No templates.</p>
+          ) : null}
         </section>
       ))}
 
@@ -281,23 +296,25 @@ export function TemplatesTab() {
                     </p>
                   ) : null}
                 </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    restore.mutate(
-                      { id: t.id, archived: false },
-                      {
-                        onError: (err) =>
-                          toast.error(
-                            apiErrorMessage(err, `Couldn't restore '${t.name}'`),
-                          ),
-                      },
-                    )
-                  }
-                >
-                  Restore
-                </Button>
+                {canEdit ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      restore.mutate(
+                        { id: t.id, archived: false },
+                        {
+                          onError: (err) =>
+                            toast.error(
+                              apiErrorMessage(err, `Couldn't restore '${t.name}'`),
+                            ),
+                        },
+                      )
+                    }
+                  >
+                    Restore
+                  </Button>
+                ) : null}
               </li>
             ))}
             {archived.length === 0 ? (

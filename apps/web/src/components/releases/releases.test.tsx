@@ -345,3 +345,39 @@ describe('Release detail — notes doc', () => {
     await screen.findByText('doc editor route');
   });
 });
+
+describe('Releases for a viewer', () => {
+  const asViewer = () =>
+    server.use(
+      http.get('/api/projects', () =>
+        HttpResponse.json([
+          { id: TEST_PROJECT_ID, name: 'Test Project', vision: '', aboutMd: '', role: 'viewer' },
+        ]),
+      ),
+    );
+
+  it('lists each status as text', async () => {
+    asViewer();
+    renderAt('/app/releases');
+    await screen.findByText('v0.2 — Team ready');
+    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(screen.getByText('Planned')).toBeTruthy();
+    expect(screen.getByText('Shipped')).toBeTruthy();
+  });
+
+  it('shows features and notes with nothing to add, remove or generate', async () => {
+    asViewer();
+    renderAt('/app/releases/r1', { withNotesDoc: true });
+    expect(await screen.findByRole('link', { name: 'Voting' })).toBeTruthy();
+    expect(await screen.findByRole('link', { name: /Release notes/ })).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('combobox')).toBeNull();
+  });
+
+  it('says there are no notes instead of offering to write them', async () => {
+    asViewer();
+    renderAt('/app/releases/r1');
+    expect(await screen.findByText('No notes yet.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Create notes doc/ })).toBeNull();
+  });
+});

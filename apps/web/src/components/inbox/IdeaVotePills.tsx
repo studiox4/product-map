@@ -3,6 +3,8 @@ import type { IdeaWithVotes } from '@productmap/shared';
 import { cn } from '@productmap/ui';
 import { useIdeaVote, type VoteInput } from '@/lib/api';
 import { emojiParticleBurst, frostRing } from '@/lib/delight';
+import { useCanEdit } from '@/lib/project';
+import { VoteTally, formatScore } from '@/components/VoteTally';
 
 interface IdeaVotePillsProps {
   idea: IdeaWithVotes;
@@ -10,17 +12,29 @@ interface IdeaVotePillsProps {
   size?: 'compact' | 'full';
 }
 
-function formatScore(score: number) {
-  if (score > 0) return `+${score}`;
-  if (score < 0) return `−${Math.abs(score)}`;
-  return '0';
-}
-
 /**
  * 🚀 Boost / 🧊 Cool pills for ideas — same look and behavior as the board's
  * VoteWidget, wired to PUT /api/ideas/:id/vote instead of feature votes.
+ * Viewers can't vote, so they get the counts as text.
  */
 export function IdeaVotePills({ idea, size = 'compact' }: IdeaVotePillsProps) {
+  const canEdit = useCanEdit();
+  if (!canEdit) {
+    return (
+      <VoteTally
+        boosts={idea.boosts}
+        cools={idea.cools}
+        score={idea.score}
+        size={size}
+        label="Idea votes"
+        scoreTestId="idea-vote-score"
+      />
+    );
+  }
+  return <IdeaVoteControls idea={idea} size={size} />;
+}
+
+function IdeaVoteControls({ idea, size = 'compact' }: IdeaVotePillsProps) {
   const vote = useIdeaVote(idea.id);
   const [popped, setPopped] = useState<'boost' | 'cool' | null>(null);
   const popTimer = useRef<ReturnType<typeof setTimeout> | null>(null);

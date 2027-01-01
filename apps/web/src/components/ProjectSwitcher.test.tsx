@@ -68,6 +68,20 @@ describe('ProjectSwitcher', () => {
     await waitFor(() => expect(localStorage.getItem('pm.activeProjectId')).toBe('p2'));
   });
 
+  it('offers a new project to someone who can edit one', async () => {
+    renderInProvider(<ProjectSwitcher />);
+    await userEvent.click(await screen.findByRole('button', { name: /switch project/i }));
+    expect(await screen.findByRole('menuitem', { name: 'New project…' })).toBeTruthy();
+  });
+
+  it('offers no new project to someone who only views', async () => {
+    server.use(http.get('/api/projects', () => HttpResponse.json([projects[1]])));
+    renderInProvider(<ProjectSwitcher />);
+    await userEvent.click(await screen.findByRole('button', { name: /switch project/i }));
+    expect(await screen.findByRole('menuitem', { name: 'Beta' })).toBeTruthy();
+    expect(screen.queryByRole('menuitem', { name: 'New project…' })).toBeNull();
+  });
+
   it('renders nothing when there are no projects', async () => {
     server.use(http.get('/api/projects', () => HttpResponse.json([])));
     const { container } = renderInProvider(<ProjectSwitcher />);

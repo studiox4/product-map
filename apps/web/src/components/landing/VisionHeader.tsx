@@ -3,12 +3,15 @@ import { toast } from 'sonner';
 import { Pencil } from 'lucide-react';
 import type { Project } from '@productmap/shared';
 import { useUpdateProject } from '@/lib/api';
+import { useIsOwner } from '@/lib/project';
 import { Input } from '@productmap/ui';
 
 export function VisionHeader({ product }: { product: Project }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(product.vision);
   const updateProduct = useUpdateProject();
+  // The server only lets owners change the vision.
+  const isOwner = useIsOwner();
 
   function startEditing() {
     setDraft(product.vision);
@@ -33,7 +36,11 @@ export function VisionHeader({ product }: { product: Project }) {
       <h1 className="w-fit bg-gradient-to-r from-[var(--pm-ink)] to-[var(--pm-action)] bg-clip-text font-display text-4xl font-bold tracking-tight text-transparent">
         {product.name}
       </h1>
-      {editing ? (
+      {!isOwner ? (
+        product.vision ? (
+          <p className="mt-2 max-w-2xl py-0.5 text-base text-muted-ink">{product.vision}</p>
+        ) : null
+      ) : editing ? (
         <Input
           aria-label="Product vision"
           autoFocus

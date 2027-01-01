@@ -74,7 +74,7 @@ export function AppShell() {
     <div className="min-h-screen text-foreground">
       <DemoBanner />
       <header className="bg-transparent">
-        <nav className="mx-auto flex h-16 max-w-screen-xl items-center gap-3 px-4 md:gap-6 md:px-6">
+        <nav className="mx-auto flex h-16 max-w-screen-xl items-center gap-2 px-3 sm:gap-3 sm:px-4 md:gap-6 md:px-6">
           {/* Mobile menu (hamburger → left drawer with all destinations) */}
           <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
             <SheetTrigger
@@ -115,8 +115,11 @@ export function AppShell() {
             to={appRoutes.dashboard}
             className="flex items-center gap-2 rounded-full font-display text-lg font-bold tracking-tight text-ink outline-none transition-opacity duration-150 ease-out hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <BrandMark className="h-5 w-5" />
-            ProductMap
+            <BrandMark className="h-5 w-5 shrink-0" />
+            {/* The smallest phones have room for the buttons or the name, not both. */}
+            <span className={aiEnabled ? 'max-[374px]:sr-only' : 'max-[343px]:sr-only'}>
+              ProductMap
+            </span>
           </Link>
           <div className="hidden md:block">
             <ProjectSwitcher />
@@ -170,13 +173,13 @@ export function AppShell() {
               {DOCS_LINK.label}
             </NavLink>
           </div>
-          <div className="ml-auto flex items-center gap-1 md:gap-2">
+          <div className="ml-auto flex items-center gap-0.5 sm:gap-1 md:gap-2">
             <Slot id="nav.analytics" />
             <NotificationBell />
             <button
               type="button"
               onClick={() => setPaletteOpen(true)}
-              className="flex items-center gap-2 rounded-full px-3 py-1.5 text-sm text-muted-ink outline-none transition-colors duration-150 ease-out hover:bg-surface/60 hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex items-center gap-2 rounded-full px-2 py-1.5 text-sm text-muted-ink outline-none transition-colors duration-150 ease-out hover:bg-surface/60 hover:text-ink focus-visible:ring-2 focus-visible:ring-ring sm:px-3"
               aria-label="Open command palette"
             >
               <Search className="h-3.5 w-3.5" aria-hidden />

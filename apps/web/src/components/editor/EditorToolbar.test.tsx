@@ -71,3 +71,15 @@ describe('EditorToolbar', () => {
     expect(props.onRenameTitle).not.toHaveBeenCalled();
   });
 });
+
+describe('EditorToolbar when read-only', () => {
+  it('locks the title and status, and keeps export and reader view', () => {
+    renderToolbar({ readOnly: true, readerHref: '/app/docs/d1/read' });
+    expect((screen.getByLabelText('Document title') as HTMLInputElement).readOnly).toBe(true);
+    expect(
+      (screen.getByRole('combobox', { name: 'Document status' }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    expect(screen.getByRole('link', { name: /Export \.md/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'More options' })).toBeTruthy();
+  });
+});

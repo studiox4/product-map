@@ -1,5 +1,5 @@
 import { createMiddleware } from 'hono/factory';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { memberships } from '@productmap/db/schema';
 import { ROLE_RANK, type MemberRole } from '@productmap/shared';
 import { db } from '../db';
@@ -38,3 +38,26 @@ export function requireMembership(minRole: MemberRole) {
     await next();
   });
 }
+
+/**
+ * Gate something that belongs to the whole install, not to one project, like
+ * starting a project or changing the shared doc templates. Allows instance
+ * admins and anyone who can edit at least one project.
+ *
+ * The two go together. Owning a project counts as editing one, so if anyone
+ * could start a project, anyone could give themselves this permission.
+ * Must run after requireAuth.
+ */
+export const requireAnyEditor = createMiddleware<AuthEnv>(async (c, next) => {
+  const user = c.get('currentUser');
+  if (!user) return c.json({ error: 'unauthorized' }, 401);
+  if (user.role !== 'admin') {
+    const [edits] = await db
+      .select({ projectId: memberships.projectId })
+      .from(memberships)
+      .where(and(eq(memberships.userId, user.id), inArray(memberships.role, ['editor', 'owner'])))
+      .limit(1);
+    if (!edits) return c.json({ error: 'forbidden' }, 403);
+  }
+  await next();
+});

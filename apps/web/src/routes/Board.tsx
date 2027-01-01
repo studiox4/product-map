@@ -11,7 +11,7 @@ import {
 import { HORIZONS, type Horizon } from '@productmap/shared';
 import { toast } from 'sonner';
 import { useArchivedFeatures, useFeatures, usePurgeFeature, useRestoreFeature, useUpdateFeature } from '@/lib/api';
-import { useCanEdit } from '@/lib/project';
+import { useCanEdit, useIsOwner } from '@/lib/project';
 import { BoardColumn } from '@/components/board/BoardColumn';
 import { FeatureDetailPanel } from '@/components/board/FeatureDetailPanel';
 import { Skeleton, Button, cn } from '@productmap/ui';
@@ -26,6 +26,8 @@ function ArchivedView() {
   const { data: archived, isLoading } = useArchivedFeatures();
   const restore = useRestoreFeature();
   const purge = usePurgeFeature();
+  const canEdit = useCanEdit();
+  const isOwner = useIsOwner();
 
   if (isLoading) {
     return (
@@ -54,36 +56,40 @@ function ArchivedView() {
         >
           <span className="text-sm font-medium text-ink">{feature.title}</span>
           <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              className="rounded-full"
-              disabled={restore.isPending}
-              onClick={() => {
-                restore.mutate(feature.id, {
-                  onError: () => toast.error(`Couldn't restore '${feature.title}'`),
-                  onSuccess: () => toast.success(`'${feature.title}' restored`),
-                });
-              }}
-            >
-              Restore
-            </Button>
-            <Button
-              variant="destructive"
-              size="sm"
-              className="rounded-full"
-              disabled={purge.isPending}
-              onClick={() => {
-                if (window.confirm(`Permanently delete '${feature.title}'? This cannot be undone.`)) {
-                  purge.mutate(feature.id, {
-                    onError: () => toast.error(`Couldn't delete '${feature.title}'`),
-                    onSuccess: () => toast.success(`'${feature.title}' permanently deleted`),
+            {canEdit ? (
+              <Button
+                variant="outline"
+                size="sm"
+                className="rounded-full"
+                disabled={restore.isPending}
+                onClick={() => {
+                  restore.mutate(feature.id, {
+                    onError: () => toast.error(`Couldn't restore '${feature.title}'`),
+                    onSuccess: () => toast.success(`'${feature.title}' restored`),
                   });
-                }
-              }}
-            >
-              Delete permanently
-            </Button>
+                }}
+              >
+                Restore
+              </Button>
+            ) : null}
+            {isOwner ? (
+              <Button
+                variant="destructive"
+                size="sm"
+                className="rounded-full"
+                disabled={purge.isPending}
+                onClick={() => {
+                  if (window.confirm(`Permanently delete '${feature.title}'? This cannot be undone.`)) {
+                    purge.mutate(feature.id, {
+                      onError: () => toast.error(`Couldn't delete '${feature.title}'`),
+                      onSuccess: () => toast.success(`'${feature.title}' permanently deleted`),
+                    });
+                  }
+                }}
+              >
+                Delete permanently
+              </Button>
+            ) : null}
           </div>
         </div>
       ))}

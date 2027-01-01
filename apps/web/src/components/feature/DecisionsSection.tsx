@@ -5,6 +5,7 @@ import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import type { Decision } from '@productmap/shared';
 import { useDecisions } from '@/lib/api';
+import { useCanEdit } from '@/lib/project';
 import { Skeleton } from '@productmap/ui';
 import { UserAvatar } from '@/components/UserAvatar';
 
@@ -75,6 +76,7 @@ function DecisionCard({ decision }: { decision: Decision }) {
  */
 export function DecisionsSection({ featureId }: { featureId: string }) {
   const decisionsQuery = useDecisions(featureId);
+  const canEdit = useCanEdit();
   const decisions = decisionsQuery.data ?? [];
 
   return (
@@ -91,7 +93,9 @@ export function DecisionsSection({ featureId }: { featureId: string }) {
           <Skeleton className="h-16 w-full rounded-xl" />
         ) : decisions.length === 0 ? (
           <p className="rounded-xl border border-dashed border-line-dash px-3 py-5 text-center text-sm text-muted-ink">
-            No decisions logged yet — resolve a discussion and log what you decided.
+            {canEdit
+              ? 'No decisions logged yet — resolve a discussion and log what you decided.'
+              : 'No decisions logged yet.'}
           </p>
         ) : (
           <ul className="space-y-2">

@@ -98,4 +98,23 @@ describe('NewProjectDialog', () => {
     );
     expect(dialog).toBeTruthy();
   });
+
+  it('stays shut on ?new=1 for someone who only views', async () => {
+    let askedArchived = false;
+    server.use(
+      http.get('/api/projects', ({ request }) => {
+        if (new URL(request.url).searchParams.has('archived')) {
+          askedArchived = true;
+          return HttpResponse.json([]);
+        }
+        return HttpResponse.json([
+          { id: 'p1', name: 'Alpha', vision: '', aboutMd: '', role: 'viewer' },
+        ]);
+      }),
+    );
+    renderDialog();
+    await waitFor(() => expect(askedArchived).toBe(true));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
 });

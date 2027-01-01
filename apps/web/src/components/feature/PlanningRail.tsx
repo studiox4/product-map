@@ -1,6 +1,7 @@
 import { toast } from 'sonner';
 import type { FeatureWithDocs } from '@productmap/shared';
 import { useObjectives, useReleases, useUpdateFeature } from '@/lib/api';
+import { READ_ONLY_HINT, useCanEdit } from '@/lib/project';
 import { Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@productmap/ui';
 
 const NONE = '__none__';
@@ -13,6 +14,7 @@ export function PlanningRail({ feature }: { feature: FeatureWithDocs }) {
   const objectives = useObjectives().data ?? [];
   const releases = useReleases().data ?? [];
   const updateFeature = useUpdateFeature();
+  const canEdit = useCanEdit();
 
   const assign = (patch: { objectiveId?: string | null; releaseId?: string | null }) => {
     updateFeature.mutate(
@@ -30,11 +32,13 @@ export function PlanningRail({ feature }: { feature: FeatureWithDocs }) {
         </Label>
         <Select
           value={feature.objectiveId ?? NONE}
+          disabled={!canEdit}
           onValueChange={(v) => assign({ objectiveId: v === NONE ? null : v })}
         >
           <SelectTrigger
             id="feature-objective"
             aria-label="Objective"
+            title={!canEdit ? READ_ONLY_HINT : undefined}
             className="rounded-full border-transparent bg-inset px-4 transition-colors duration-150 ease-out focus-visible:bg-surface"
           >
             <SelectValue placeholder="No objective" />
@@ -55,11 +59,13 @@ export function PlanningRail({ feature }: { feature: FeatureWithDocs }) {
         </Label>
         <Select
           value={feature.releaseId ?? NONE}
+          disabled={!canEdit}
           onValueChange={(v) => assign({ releaseId: v === NONE ? null : v })}
         >
           <SelectTrigger
             id="feature-release"
             aria-label="Release"
+            title={!canEdit ? READ_ONLY_HINT : undefined}
             className="rounded-full border-transparent bg-inset px-4 transition-colors duration-150 ease-out focus-visible:bg-surface"
           >
             <SelectValue placeholder="No release" />

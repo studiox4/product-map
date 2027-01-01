@@ -1,6 +1,14 @@
 // Integration tests for templates routes (workspace template manager).
 // helpers must be imported before ../app so DATABASE_URL points at productmap_test.
-import { setupTestDb, truncateAll, closeTestDb, createTestUser, authCookie } from '../test/helpers';
+import {
+  setupTestDb,
+  truncateAll,
+  closeTestDb,
+  createTestUser,
+  createTestProject,
+  addMembership,
+  authCookie,
+} from '../test/helpers';
 import { app } from '../app';
 import { db } from '../db';
 import { templates } from '@productmap/db/schema';
@@ -218,5 +226,61 @@ describe('POST /api/templates/:id/archive', () => {
         )
       ).status,
     ).toBe(404);
+  });
+});
+
+describe('who can change templates', () => {
+  type Role = 'owner' | 'editor' | 'viewer';
+
+  /** Sign in as a member with the given roles, each in a project of its own. */
+  async function signInWith(...roles: Role[]) {
+    const user = await createTestUser();
+    for (const role of roles) {
+      const project = await createTestProject(`As ${role}`);
+      await addMembership(user.id, project.id, role);
+    }
+    auth = { cookie: await authCookie(user), origin: 'http://localhost', host: 'localhost' };
+  }
+
+  /** Try every change to one template and return the status of each. */
+  async function tryAll(id: string) {
+    const requests: [string, ReturnType<typeof json>][] = [
+      ['/api/templates', json('POST', { type: 'prd', name: 'New one' })],
+      [`/api/templates/${id}`, json('PATCH', { name: 'Renamed' })],
+      [`/api/templates/${id}/duplicate`, json('POST')],
+      [`/api/templates/${id}/archive`, json('POST', { archived: true })],
+      [`/api/templates/${id}/archive`, json('POST', { archived: false })],
+      [`/api/templates/${id}/default`, json('POST')],
+    ];
+    const statuses: number[] = [];
+    for (const [path, init] of requests) statuses.push((await app.request(path, init)).status);
+    return statuses;
+  }
+
+  it.each<[string, Role[]]>([
+    ['only views projects', ['viewer', 'viewer']],
+    ['is in no project', []],
+  ])('refuses someone who %s, and still lets them read', async (_who, roles) => {
+    const template = await (await createTemplate()).json();
+    await signInWith(...roles);
+
+    expect(await tryAll(template.id)).toEqual([403, 403, 403, 403, 403, 403]);
+    const rows = await db.select().from(templates);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ name: 'My PRD', isDefault: false, archivedAt: null });
+
+    const list = await app.request('/api/templates', json('GET'));
+    expect(list.status).toBe(200);
+    expect(await list.json()).toHaveLength(1);
+  });
+
+  it.each<[string, Role[]]>([
+    ['edits a project', ['editor']],
+    ['owns a project', ['owner']],
+    ['views one project and edits another', ['viewer', 'editor']],
+  ])('allows someone who %s', async (_who, roles) => {
+    const template = await (await createTemplate()).json();
+    await signInWith(...roles);
+    expect(await tryAll(template.id)).toEqual([201, 200, 201, 200, 200, 204]);
   });
 });

@@ -9,16 +9,23 @@ export interface UnscheduledTrayProps {
   onSchedule: (feature: Feature, startDate: string, endDate: string) => void;
   /** Lets the parent show a drop highlight on the plot while a chip is dragged. */
   onDragChange?: (dragging: boolean) => void;
+  /** Lists the features without letting them be dragged (viewers). */
+  readOnly?: boolean;
 }
 
 const DEFAULT_SPAN_DAYS = 14;
 
-export function UnscheduledTray({ features, onSchedule, onDragChange }: UnscheduledTrayProps) {
+export function UnscheduledTray({
+  features,
+  onSchedule,
+  onDragChange,
+  readOnly = false,
+}: UnscheduledTrayProps) {
   return (
     <div className="rounded-2xl border-2 border-dashed border-line-dash bg-surface/55 p-5">
       <h2 className="font-display text-sm font-semibold text-ink">Unscheduled</h2>
       <p className="mt-1 text-xs text-muted-foreground">
-        Drag a feature onto the timeline to schedule it.
+        {readOnly ? 'Features with no dates yet.' : 'Drag a feature onto the timeline to schedule it.'}
       </p>
       {features.length === 0 ? (
         <p className="mt-3 text-sm text-muted-foreground">
@@ -26,9 +33,24 @@ export function UnscheduledTray({ features, onSchedule, onDragChange }: Unschedu
         </p>
       ) : (
         <div className="mt-3 flex flex-wrap gap-2">
-          {features.map((f) => (
-            <TrayChip key={f.id} feature={f} onSchedule={onSchedule} onDragChange={onDragChange} />
-          ))}
+          {features.map((f) =>
+            readOnly ? (
+              <span
+                key={f.id}
+                data-testid={`tray-item-${f.id}`}
+                className="flex h-8 items-center gap-2 rounded-full border border-line bg-surface px-3 text-xs font-medium text-ink"
+              >
+                <span
+                  aria-hidden
+                  className="h-2 w-2 rounded-full"
+                  style={{ backgroundColor: HORIZON_COLORS[f.horizon].bar }}
+                />
+                {f.title}
+              </span>
+            ) : (
+              <TrayChip key={f.id} feature={f} onSchedule={onSchedule} onDragChange={onDragChange} />
+            ),
+          )}
         </div>
       )}
     </div>

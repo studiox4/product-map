@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { Check, Copy, Link2 } from 'lucide-react';
 import type { ShareSections } from '@productmap/shared';
 import { ApiError, useCreateShare, useRevokeShare } from '@/lib/api';
+import { useCanEdit } from '@/lib/project';
 import { Button, Input, Label, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@productmap/ui';
 
 /** Local persistence so the link survives reloads (no list endpoint). */
@@ -45,6 +46,7 @@ function persistShareUrl(url: string | null) {
  * Settings → Workspace → Sharing (dream tier D8): mint a public read-only
  * roadmap link with selective sections + optional expiry, copy it, revoke it.
  * One active link at a time client-side; change config by revoking + re-minting.
+ * Viewers can copy a link this browser already knows, but not make or revoke one.
  */
 export function SharingBlock() {
   const [shareUrl, setShareUrl] = useState<string | null>(storedShareUrl);
@@ -57,6 +59,7 @@ export function SharingBlock() {
   const [expiresInDays, setExpiresInDays] = useState<7 | 30 | 90 | null>(null);
   const createShare = useCreateShare();
   const revokeShare = useRevokeShare();
+  const canEdit = useCanEdit();
 
   const absoluteUrl = shareUrl ? `${window.location.origin}${shareUrl}` : null;
   const token = shareUrl?.split('/').pop() ?? null;
@@ -122,11 +125,12 @@ export function SharingBlock() {
           Sharing
         </CardTitle>
         <CardDescription>
-          A public, read-only page — no sign-in needed. Choose what's visible and
-          an optional expiry. Revoking the link breaks it immediately.
+          {canEdit
+            ? "A public, read-only page — no sign-in needed. Choose what's visible and an optional expiry. Revoking the link breaks it immediately."
+            : 'A public, read-only page that needs no sign-in. Editors and owners can create the link.'}
         </CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className={!absoluteUrl && !canEdit ? 'hidden' : undefined}>
         {absoluteUrl ? (
           <div className="flex flex-wrap items-center gap-2">
             <Input
@@ -140,16 +144,18 @@ export function SharingBlock() {
               {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
               {copied ? 'Copied' : 'Copy'}
             </Button>
-            <Button
-              variant="ghost"
-              className="text-destructive hover:text-destructive"
-              onClick={revoke}
-              disabled={revokeShare.isPending}
-            >
-              Revoke link
-            </Button>
+            {canEdit ? (
+              <Button
+                variant="ghost"
+                className="text-destructive hover:text-destructive"
+                onClick={revoke}
+                disabled={revokeShare.isPending}
+              >
+                Revoke link
+              </Button>
+            ) : null}
           </div>
-        ) : (
+        ) : !canEdit ? null : (
           <div className="space-y-5">
             <fieldset className="space-y-3">
               <legend className="text-sm font-medium text-ink">Visible sections</legend>

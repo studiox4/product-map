@@ -17,11 +17,21 @@ export interface GanttBarProps {
   onCommit: (feature: Feature, patch: { startDate?: string; endDate?: string }) => void;
   onClick: (feature: Feature) => void;
   highlighted?: boolean;
+  /** Click for details only: no moving or resizing. */
+  readOnly?: boolean;
 }
 
 type DragMode = 'move' | 'resize';
 
-export function GanttBar({ feature, rect, pxPerDay, onCommit, onClick, highlighted }: GanttBarProps) {
+export function GanttBar({
+  feature,
+  rect,
+  pxPerDay,
+  onCommit,
+  onClick,
+  highlighted,
+  readOnly = false,
+}: GanttBarProps) {
   const [drag, setDrag] = useState<{ mode: DragMode; originX: number; dx: number } | null>(null);
   const movedRef = useRef(false);
 
@@ -113,13 +123,14 @@ export function GanttBar({ feature, rect, pxPerDay, onCommit, onClick, highlight
           // Live drag tracks the pointer 1:1; the spring settle applies on drop.
           ...(drag ? { transition: 'none' } : {}),
         }}
-        className={`gantt-settle cursor-grab hover:opacity-90 focus-visible:outline-none ${
-          drag?.mode === 'move' ? 'cursor-grabbing' : ''
+        className={`gantt-settle hover:opacity-90 focus-visible:outline-none ${
+          readOnly ? 'cursor-pointer' : drag?.mode === 'move' ? 'cursor-grabbing' : 'cursor-grab'
         } ${highlighted ? 'animate-pulse' : ''}`}
         tabIndex={0}
         role="button"
         aria-label={`${feature.title}, ${feature.startDate} to ${feature.endDate}`}
-        onPointerDown={start('move')}
+        onPointerDown={readOnly ? undefined : start('move')}
+        onClick={readOnly ? () => onClick(feature) : undefined}
         onKeyDown={(e) => {
           if (e.key === 'Enter') onClick(feature);
         }}
@@ -141,28 +152,32 @@ export function GanttBar({ feature, rect, pxPerDay, onCommit, onClick, highlight
         </text>
       )}
       {/* Resize grip — visible only while hovering the bar */}
-      <rect
-        x={x + width - 9}
-        y={rect.y + 4}
-        width={3}
-        height={rect.height - 8}
-        rx={1.5}
-        fill="#ffffff"
-        fillOpacity={0.85}
-        pointerEvents="none"
-        className="opacity-0 transition-opacity duration-150 ease-out group-hover:opacity-100"
-      />
-      <rect
-        data-testid={`gantt-resize-${feature.id}`}
-        x={x + width - 8}
-        y={rect.y}
-        width={8}
-        height={rect.height}
-        fill="transparent"
-        className="cursor-ew-resize"
-        onPointerDown={start('resize')}
-        aria-label={`Resize ${feature.title}`}
-      />
+      {!readOnly && (
+        <>
+          <rect
+            x={x + width - 9}
+            y={rect.y + 4}
+            width={3}
+            height={rect.height - 8}
+            rx={1.5}
+            fill="#ffffff"
+            fillOpacity={0.85}
+            pointerEvents="none"
+            className="opacity-0 transition-opacity duration-150 ease-out group-hover:opacity-100"
+          />
+          <rect
+            data-testid={`gantt-resize-${feature.id}`}
+            x={x + width - 8}
+            y={rect.y}
+            width={8}
+            height={rect.height}
+            fill="transparent"
+            className="cursor-ew-resize"
+            onPointerDown={start('resize')}
+            aria-label={`Resize ${feature.title}`}
+          />
+        </>
+      )}
     </g>
   );
 }

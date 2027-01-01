@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { ArrowLeft, Info, Loader2, Check, AlertCircle } from 'lucide-react';
 import type { Template } from '@productmap/shared';
 import { useTemplates, useUpdateTemplate, apiErrorMessage } from '@/lib/api';
+import { useEditsAnyProject } from '@/lib/project';
 import { appRoutes } from '@/lib/routes';
 import { DocTypeChip } from '@/components/DocTypeChip';
 import { Editor } from '@/components/editor/Editor';
@@ -47,6 +48,7 @@ function TemplateEditorSkeleton() {
 
 function TemplateChrome({ template }: { template: Template }) {
   const updateTemplate = useUpdateTemplate();
+  const canEdit = useEditsAnyProject() === true;
   const { mutateAsync: patchTemplate, mutate: patchFireAndForget } = updateTemplate;
 
   const [name, setName] = useState(template.name);
@@ -106,6 +108,7 @@ function TemplateChrome({ template }: { template: Template }) {
             <Label htmlFor="template-name">Name</Label>
             <Input
               id="template-name"
+              readOnly={!canEdit}
               value={name}
               onChange={(e) => setName(e.target.value)}
               onBlur={() => {
@@ -119,6 +122,7 @@ function TemplateChrome({ template }: { template: Template }) {
             <Label htmlFor="template-description">Description</Label>
             <Input
               id="template-description"
+              readOnly={!canEdit}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               onBlur={() => {
@@ -132,6 +136,7 @@ function TemplateChrome({ template }: { template: Template }) {
           <Label htmlFor="template-prompt-hints">AI drafting hints</Label>
           <Textarea
             id="template-prompt-hints"
+            readOnly={!canEdit}
             value={promptHints}
             onChange={(e) => setPromptHints(e.target.value)}
             onBlur={() => {
@@ -144,13 +149,19 @@ function TemplateChrome({ template }: { template: Template }) {
         </div>
       </div>
 
-      <div className="mt-4 flex items-start gap-2 rounded-xl border border-line bg-wash px-4 py-3 text-sm text-body-ink">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-action" aria-hidden="true" />
-        <p>
-          Use <code className="rounded bg-surface px-1 py-0.5 text-xs">{'{{title}}'}</code>{' '}
-          where the document title should appear.
+      {canEdit ? (
+        <div className="mt-4 flex items-start gap-2 rounded-xl border border-line bg-wash px-4 py-3 text-sm text-body-ink">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-action" aria-hidden="true" />
+          <p>
+            Use <code className="rounded bg-surface px-1 py-0.5 text-xs">{'{{title}}'}</code>{' '}
+            where the document title should appear.
+          </p>
+        </div>
+      ) : (
+        <p className="mt-4 px-1 text-sm text-muted-ink">
+          You can read this template. Anyone who can edit a project can change it.
         </p>
-      </div>
+      )}
 
       <Editor
         key={template.id}
@@ -165,6 +176,7 @@ function TemplateChrome({ template }: { template: Template }) {
           return url;
         }}
         aiEnabled={false}
+        editable={canEdit}
       />
     </div>
   );

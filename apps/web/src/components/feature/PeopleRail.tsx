@@ -5,7 +5,7 @@ import { Plus, X } from 'lucide-react';
 import { toast } from 'sonner';
 import type { FeatureWithDocs, User } from '@productmap/shared';
 import { apiPath, fetchJson, queryKeys, useCollaborators, useUsers } from '@/lib/api';
-import { useProjectId } from '@/lib/project';
+import { useCanEdit, useProjectId } from '@/lib/project';
 import { Button, Popover, PopoverContent, PopoverTrigger, Skeleton } from '@productmap/ui';
 import { UserAvatar } from '@/components/UserAvatar';
 
@@ -21,6 +21,7 @@ function useFeatureCollaborators(pid: string, featureId: string) {
 /** Right-rail people card: creator, collaborators, add/remove popover. */
 export function PeopleRail({ feature }: { feature: FeatureWithDocs }) {
   const pid = useProjectId();
+  const canEdit = useCanEdit();
   const { data: users } = useUsers();
   const collaboratorsQuery = useFeatureCollaborators(pid, feature.id);
   const setCollaborators = useCollaborators();
@@ -41,38 +42,40 @@ export function PeopleRail({ feature }: { feature: FeatureWithDocs }) {
     <section className="rounded-2xl bg-surface p-4 shadow-card" aria-label="People">
       <div className="flex items-center justify-between">
         <h2 className="font-display text-sm font-semibold text-ink">People</h2>
-        <Popover open={addOpen} onOpenChange={setAddOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="rounded-full"
-              disabled={addable.length === 0}
-            >
-              <Plus className="h-4 w-4" aria-hidden />
-              Add
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent align="end" className="w-56 rounded-xl p-1.5">
-            <ul>
-              {addable.map((u) => (
-                <li key={u.id}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      save([...collaborators.map((c) => c.id), u.id]);
-                      setAddOpen(false);
-                    }}
-                    className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm text-body-ink transition-colors duration-150 ease-out hover:bg-panel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <UserAvatar user={u} size="sm" />
-                    <span className="truncate">{u.name}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </PopoverContent>
-        </Popover>
+        {canEdit ? (
+          <Popover open={addOpen} onOpenChange={setAddOpen}>
+            <PopoverTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="rounded-full"
+                disabled={addable.length === 0}
+              >
+                <Plus className="h-4 w-4" aria-hidden />
+                Add
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-56 rounded-xl p-1.5">
+              <ul>
+                {addable.map((u) => (
+                  <li key={u.id}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        save([...collaborators.map((c) => c.id), u.id]);
+                        setAddOpen(false);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm text-body-ink transition-colors duration-150 ease-out hover:bg-panel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <UserAvatar user={u} size="sm" />
+                      <span className="truncate">{u.name}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </PopoverContent>
+          </Popover>
+        ) : null}
       </div>
 
       <ul className="mt-3 space-y-2">
@@ -94,14 +97,16 @@ export function PeopleRail({ feature }: { feature: FeatureWithDocs }) {
               <li key={c.id} className="group flex items-center gap-2 text-sm text-body-ink">
                 <UserAvatar user={c} size="md" />
                 <span className="min-w-0 flex-1 truncate">{c.name}</span>
-                <button
-                  type="button"
-                  aria-label={`Remove ${c.name}`}
-                  onClick={() => save(collaborators.filter((x) => x.id !== c.id).map((x) => x.id))}
-                  className="rounded-full p-1 text-muted-ink transition-colors duration-150 ease-out hover:bg-panel hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <X className="h-3.5 w-3.5" aria-hidden />
-                </button>
+                {canEdit ? (
+                  <button
+                    type="button"
+                    aria-label={`Remove ${c.name}`}
+                    onClick={() => save(collaborators.filter((x) => x.id !== c.id).map((x) => x.id))}
+                    className="rounded-full p-1 text-muted-ink transition-colors duration-150 ease-out hover:bg-panel hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden />
+                  </button>
+                ) : null}
               </li>
             ))
         )}

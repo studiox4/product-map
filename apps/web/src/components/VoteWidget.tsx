@@ -3,6 +3,8 @@ import type { VoteSummary } from '@productmap/shared';
 import { cn } from '@productmap/ui';
 import { useVote, type VoteInput } from '@/lib/api';
 import { emojiParticleBurst, frostRing } from '@/lib/delight';
+import { useCanEdit } from '@/lib/project';
+import { VoteTally, formatScore } from '@/components/VoteTally';
 
 interface VoteWidgetProps {
   featureId: string;
@@ -11,17 +13,29 @@ interface VoteWidgetProps {
   size?: 'compact' | 'full';
 }
 
-function formatScore(score: number) {
-  if (score > 0) return `+${score}`;
-  if (score < 0) return `−${Math.abs(score)}`;
-  return '0';
-}
-
 /**
  * 🚀 Boost / 🧊 Cool pills with a net score chip between them.
  * Clicking my active vote clears it; clicking the other control flips it.
+ * Viewers can't vote, so they get the counts as text.
  */
 export function VoteWidget({ featureId, summary, size = 'full' }: VoteWidgetProps) {
+  const canEdit = useCanEdit();
+  if (!canEdit) {
+    return (
+      <VoteTally
+        boosts={summary.boosts}
+        cools={summary.cools}
+        score={summary.score}
+        size={size}
+        label="Votes"
+        scoreTestId="vote-score"
+      />
+    );
+  }
+  return <VoteControls featureId={featureId} summary={summary} size={size} />;
+}
+
+function VoteControls({ featureId, summary, size = 'full' }: VoteWidgetProps) {
   const vote = useVote(featureId);
   const [popped, setPopped] = useState<'boost' | 'cool' | null>(null);
   const popTimer = useRef<ReturnType<typeof setTimeout> | null>(null);

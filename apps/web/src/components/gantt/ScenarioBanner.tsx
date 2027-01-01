@@ -13,6 +13,8 @@ export interface ScenarioBannerProps {
   diff: PlanDiffItem[];
   onApply: () => void;
   applying?: boolean;
+  /** The plan can be compared, but not changed or applied (viewers). */
+  readOnly?: boolean;
 }
 
 function fmtDate(d: string | null): string {
@@ -47,6 +49,7 @@ export function ScenarioBanner({
   diff,
   onApply,
   applying,
+  readOnly = false,
 }: ScenarioBannerProps) {
   const [confirmOpen, setConfirmOpen] = useState(false);
 
@@ -56,7 +59,9 @@ export function ScenarioBanner({
       className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-action-soft px-5 py-3"
     >
       <p className="text-sm font-medium text-action">
-        Editing scenario '{planName}' — changes don't touch the real roadmap
+        {readOnly
+          ? `Viewing scenario '${planName}'. This isn't the real roadmap.`
+          : `Editing scenario '${planName}' — changes don't touch the real roadmap`}
       </p>
       <div className="flex shrink-0 items-center gap-2">
         <button
@@ -73,16 +78,18 @@ export function ScenarioBanner({
           <Layers className="h-3.5 w-3.5" aria-hidden />
           Compare
         </button>
-        <Button
-          data-testid="apply-plan"
-          size="sm"
-          className="rounded-full"
-          disabled={applying}
-          onClick={() => setConfirmOpen(true)}
-        >
-          <Rocket className="mr-1.5 h-3.5 w-3.5" aria-hidden />
-          Apply as current plan
-        </Button>
+        {!readOnly && (
+          <Button
+            data-testid="apply-plan"
+            size="sm"
+            className="rounded-full"
+            disabled={applying}
+            onClick={() => setConfirmOpen(true)}
+          >
+            <Rocket className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+            Apply as current plan
+          </Button>
+        )}
       </div>
 
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>

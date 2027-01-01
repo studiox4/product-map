@@ -215,3 +215,18 @@ describe('CopilotPanel', () => {
     await waitFor(() => expect(screen.queryByText(/Draft untouched/)).toBeNull());
   });
 });
+
+describe('CopilotPanel for a viewer', () => {
+  it('shows the nudges, and no chat, which needs editor access', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url === '/api/projects') return jsonResponse([{ id: TEST_PROJECT_ID, name: 'Test', vision: '', aboutMd: '', role: 'viewer' }]);
+      if (url === `/api/projects/${TEST_PROJECT_ID}/copilot/nudges`) return jsonResponse(nudges);
+      throw new Error(`unhandled fetch ${url}`);
+    });
+    renderPanel();
+    expect(await screen.findByText('Draft untouched for 2+ weeks')).toBeTruthy();
+    expect(screen.queryByRole('tab', { name: 'Chat' })).toBeNull();
+    expect(screen.queryByLabelText('Ask the copilot')).toBeNull();
+  });
+});

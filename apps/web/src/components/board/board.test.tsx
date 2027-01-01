@@ -355,6 +355,28 @@ describe('Board', () => {
     expect(card.getAttribute('aria-disabled')).toBe('true');
   });
 
+  it('role-aware: viewer opens a feature with every field locked', async () => {
+    server.use(
+      http.get('/api/projects', () =>
+        HttpResponse.json([
+          { id: TEST_PROJECT_ID, name: 'Test Project', vision: '', aboutMd: '', role: 'viewer' },
+        ]),
+      ),
+    );
+    renderBoard();
+    await user().click(await screen.findByText('Rich markdown editor'));
+    const panel = await screen.findByRole('dialog');
+    const title = (await within(panel).findByLabelText('Title')) as HTMLInputElement;
+    expect(title.readOnly).toBe(true);
+    for (const select of within(panel).getAllByRole('combobox')) {
+      expect((select as HTMLButtonElement).disabled).toBe(true);
+    }
+    expect((within(panel).getByLabelText('Start date') as HTMLInputElement).disabled).toBe(true);
+    expect((within(panel).getByLabelText('End date') as HTMLInputElement).disabled).toBe(true);
+    expect(within(panel).queryByRole('button', { name: 'New doc' })).toBeNull();
+    expect(within(panel).getByRole('button', { name: /open feature/i })).toBeTruthy();
+  });
+
   it('role-aware: editor cards are draggable (sortable enabled)', async () => {
     server.use(
       http.get('/api/projects', () =>

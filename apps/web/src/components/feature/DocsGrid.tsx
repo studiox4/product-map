@@ -4,6 +4,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { Plus } from 'lucide-react';
 import { DOC_TYPE_COLORS, type FeatureWithDocs } from '@productmap/shared';
 import { useAllDocuments } from '@/lib/api';
+import { useCanEdit } from '@/lib/project';
 import { DocTypeChip } from '@/components/DocTypeChip';
 import { StatusBadge } from '@/components/StatusBadge';
 import { NewDocDialog } from '@/components/board/NewDocDialog';
@@ -13,6 +14,7 @@ import { appRoutes } from '@/lib/routes';
 export function DocsGrid({ feature }: { feature: FeatureWithDocs }) {
   const navigate = useNavigate();
   const { data: allDocs } = useAllDocuments();
+  const canEdit = useCanEdit();
   const [newDocOpen, setNewDocOpen] = useState(false);
   const newDocTriggerRef = useRef<HTMLButtonElement>(null);
 
@@ -54,23 +56,29 @@ export function DocsGrid({ feature }: { feature: FeatureWithDocs }) {
             </button>
           );
         })}
-        <button
-          ref={newDocTriggerRef}
-          type="button"
-          onClick={() => setNewDocOpen(true)}
-          className="flex min-h-28 items-center justify-center gap-2 rounded-xl border border-dashed border-line-dash text-sm font-medium text-muted-ink transition-colors duration-150 ease-out hover:bg-surface hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <Plus className="h-4 w-4" aria-hidden />
-          New doc
-        </button>
+        {canEdit ? (
+          <button
+            ref={newDocTriggerRef}
+            type="button"
+            onClick={() => setNewDocOpen(true)}
+            className="flex min-h-28 items-center justify-center gap-2 rounded-xl border border-dashed border-line-dash text-sm font-medium text-muted-ink transition-colors duration-150 ease-out hover:bg-surface hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Plus className="h-4 w-4" aria-hidden />
+            New doc
+          </button>
+        ) : feature.documents.length === 0 ? (
+          <p className="text-sm text-muted-ink">No docs yet.</p>
+        ) : null}
       </div>
 
-      <NewDocDialog
-        feature={feature}
-        open={newDocOpen}
-        onOpenChange={setNewDocOpen}
-        returnFocusRef={newDocTriggerRef}
-      />
+      {canEdit ? (
+        <NewDocDialog
+          feature={feature}
+          open={newDocOpen}
+          onOpenChange={setNewDocOpen}
+          returnFocusRef={newDocTriggerRef}
+        />
+      ) : null}
     </section>
   );
 }

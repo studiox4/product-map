@@ -40,8 +40,8 @@ function TempPasswordCallout({ password, onDismiss }: { password: string; onDism
       <p className="mb-1 font-medium text-amber-900 dark:text-amber-200">
         Temporary password — share this once, it won&apos;t be shown again.
       </p>
-      <div className="flex items-center gap-2">
-        <code className="flex-1 rounded bg-amber-100 px-2 py-1 font-mono text-amber-900 dark:bg-amber-900 dark:text-amber-100">
+      <div className="flex flex-wrap items-center gap-2">
+        <code className="min-w-0 flex-1 basis-40 break-all rounded bg-amber-100 px-2 py-1 font-mono text-amber-900 dark:bg-amber-900 dark:text-amber-100">
           {password}
         </code>
         <Button size="sm" variant="secondary" onClick={copy}>
@@ -236,8 +236,8 @@ function UserRow({
   const busy = updateUser.isPending;
 
   return (
-    <li className="flex items-center gap-3 py-3">
-      <div className="min-w-0 flex-1">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
+      <div className="min-w-0 flex-1 basis-48">
         <div className="flex items-center gap-2">
           <p className="truncate text-sm font-medium text-ink">{user.name}</p>
           {!user.isActive && (
@@ -251,7 +251,7 @@ function UserRow({
         ) : null}
         <p className="text-xs text-muted-ink capitalize">{user.role}</p>
       </div>
-      <div className="flex shrink-0 items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
         <Button
           size="sm"
           variant="ghost"

@@ -42,6 +42,8 @@ export interface GanttChartProps {
    * hover. Scenario edits are dates + horizon — nothing else.
    */
   onHorizonChange?: (feature: Feature, horizon: Horizon) => void;
+  /** Bars open details but can't be moved or resized (viewers). */
+  readOnly?: boolean;
 }
 
 export function GanttChart({
@@ -55,6 +57,7 @@ export function GanttChart({
   showCapacity = false,
   ghostFeatures,
   onHorizonChange,
+  readOnly = false,
 }: GanttChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -104,8 +107,9 @@ export function GanttChart({
     return (
       <div className="rounded-2xl border border-transparent bg-card p-12 text-center shadow-card">
         <p className="text-sm text-muted-foreground">
-          No scheduled features yet — drag a feature from the unscheduled tray below onto the
-          timeline to give it dates.
+          {readOnly
+            ? 'No scheduled features yet.'
+            : 'No scheduled features yet — drag a feature from the unscheduled tray below onto the timeline to give it dates.'}
         </p>
       </div>
     );
@@ -262,6 +266,7 @@ export function GanttChart({
                 onCommit={onCommitDates}
                 onClick={onBarClick}
                 highlighted={f.id === highlightId}
+                readOnly={readOnly}
               />
             );
           })}

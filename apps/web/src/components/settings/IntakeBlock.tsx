@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { Check, Copy, Inbox } from 'lucide-react';
 import { ApiError, useCreateIntake, useRevokeShare } from '@/lib/api';
-import { useProjectId } from '@/lib/project';
+import { useCanEdit, useProjectId } from '@/lib/project';
 import { Button, Input, Label, Textarea, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@productmap/ui';
 
 /** Per-project localStorage key so links survive reloads (no list endpoint). */
@@ -27,12 +27,14 @@ function persistIntakeUrl(projectId: string, url: string | null) {
 
 /**
  * Settings → Workspace → Public idea intake: mint a /p/<token>/submit URL
- * with intro copy + moderation toggle, copy it, revoke it.
+ * with intro copy + moderation toggle, copy it, revoke it. Viewers can copy a
+ * link this browser already knows, but not make or revoke one.
  */
 export function IntakeBlock() {
   const projectId = useProjectId();
   const createIntake = useCreateIntake();
   const revoke = useRevokeShare();
+  const canEdit = useCanEdit();
   const [introMd, setIntroMd] = useState('');
   const [moderation, setModeration] = useState(true);
   const [url, setUrl] = useState<string | null>(null);
@@ -101,11 +103,12 @@ export function IntakeBlock() {
           Public idea intake
         </CardTitle>
         <CardDescription>
-          A public form anyone can use to submit an idea to this project. No
-          sign-in required. Revoking breaks the link immediately.
+          {canEdit
+            ? 'A public form anyone can use to submit an idea to this project. No sign-in required. Revoking breaks the link immediately.'
+            : 'A public form anyone can use to submit an idea to this project. Editors and owners can create the link.'}
         </CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className={!absoluteUrl && !canEdit ? 'hidden' : undefined}>
         {absoluteUrl ? (
           <div className="flex flex-wrap items-center gap-2">
             <Input
@@ -119,16 +122,18 @@ export function IntakeBlock() {
               {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
               {copied ? 'Copied' : 'Copy'}
             </Button>
-            <Button
-              variant="ghost"
-              className="text-destructive hover:text-destructive"
-              onClick={revokeLink}
-              disabled={revoke.isPending}
-            >
-              Revoke link
-            </Button>
+            {canEdit ? (
+              <Button
+                variant="ghost"
+                className="text-destructive hover:text-destructive"
+                onClick={revokeLink}
+                disabled={revoke.isPending}
+              >
+                Revoke link
+              </Button>
+            ) : null}
           </div>
-        ) : (
+        ) : !canEdit ? null : (
           <div className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="intake-intro">Intro copy</Label>

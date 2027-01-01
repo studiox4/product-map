@@ -6,7 +6,8 @@ import {
   type ReactNode,
 } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { fetchJson } from './api';
+import { fetchJson, useArchivedProjects } from './api';
+import { useAuth } from './auth';
 import type { MemberRole, Project } from '@productmap/shared';
 
 export interface ProjectListItem extends Project { role: MemberRole; }
@@ -85,10 +86,37 @@ export function useActiveProject(): ActiveProjectValue {
   return ctx;
 }
 
+/** Hover hint on controls that stay visible but locked for viewers. */
+export const READ_ONLY_HINT = 'Read-only — you have viewer access.';
+
 /** True when the active role can mutate project content (editor or owner). */
 export function useCanEdit(): boolean {
   const { role } = useActiveProject();
   return role === 'editor' || role === 'owner';
+}
+
+/** True when the active role owns the project (instance admins count as owners). */
+export function useIsOwner(): boolean {
+  const { role } = useActiveProject();
+  return role === 'owner';
+}
+
+const edits = (p: { role: MemberRole }) => p.role === 'editor' || p.role === 'owner';
+
+/**
+ * True for admins and anyone who can edit at least one project, archived ones
+ * included. They can start projects and change the shared doc templates, which
+ * belong to the whole install, so the active role doesn't decide. The server
+ * applies the same rule (requireAnyEditor). Undefined while it isn't known yet.
+ */
+export function useEditsAnyProject(): boolean | undefined {
+  const { me } = useAuth();
+  const { projects, isLoading } = useActiveProject();
+  const known = me?.role === 'admin' || projects.some(edits);
+  const archived = useArchivedProjects({ enabled: !known && !isLoading });
+  if (known) return true;
+  if (isLoading || archived.isLoading) return undefined;
+  return (archived.data ?? []).some(edits);
 }
 
 /**

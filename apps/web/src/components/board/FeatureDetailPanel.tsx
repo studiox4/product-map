@@ -13,6 +13,7 @@ import { DocTypeChip } from '@/components/DocTypeChip';
 import { HORIZON_LABELS } from '@/components/HorizonBadge';
 import { STATUS_LABELS } from '@/components/StatusBadge';
 import { NewDocDialog } from '@/components/board/NewDocDialog';
+import { READ_ONLY_HINT, useCanEdit } from '@/lib/project';
 import { appRoutes } from '@/lib/routes';
 import { morphStyle } from '@/lib/transitions';
 import { confettiBurst } from '@/lib/delight';
@@ -56,6 +57,8 @@ const pillTriggerClass =
 function PanelFields({ feature, onClose }: { feature: FeatureWithDocs; onClose: () => void }) {
   const navigate = useNavigate();
   const updateFeature = useUpdateFeature();
+  const canEdit = useCanEdit();
+  const lockedHint = canEdit ? undefined : READ_ONLY_HINT;
   const { data: users } = useUsers();
 
   const [startDate, setStartDate] = useState(feature.startDate ?? '');
@@ -85,6 +88,8 @@ function PanelFields({ feature, onClose }: { feature: FeatureWithDocs; onClose: 
         <Input
           id="feature-title"
           defaultValue={feature.title}
+          readOnly={!canEdit}
+          title={lockedHint}
           onBlur={(e) => {
             const next = e.target.value.trim();
             if (next && next !== feature.title) {
@@ -103,6 +108,7 @@ function PanelFields({ feature, onClose }: { feature: FeatureWithDocs; onClose: 
           <Label className="text-xs font-medium text-muted-ink">Horizon</Label>
           <Select
             value={feature.horizon}
+            disabled={!canEdit}
             onValueChange={(horizon) =>
               updateFeature.mutate(
                 { id: feature.id, horizon: horizon as FeatureWithDocs['horizon'] },
@@ -110,7 +116,7 @@ function PanelFields({ feature, onClose }: { feature: FeatureWithDocs; onClose: 
               )
             }
           >
-            <SelectTrigger aria-label="Horizon" className={pillTriggerClass}>
+            <SelectTrigger aria-label="Horizon" title={lockedHint} className={pillTriggerClass}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -126,6 +132,7 @@ function PanelFields({ feature, onClose }: { feature: FeatureWithDocs; onClose: 
           <Label className="text-xs font-medium text-muted-ink">Status</Label>
           <Select
             value={feature.status}
+            disabled={!canEdit}
             onValueChange={(status) => {
               if (status === 'shipped' && feature.status !== 'shipped') confettiBurst();
               updateFeature.mutate(
@@ -134,7 +141,7 @@ function PanelFields({ feature, onClose }: { feature: FeatureWithDocs; onClose: 
               );
             }}
           >
-            <SelectTrigger aria-label="Status" className={pillTriggerClass}>
+            <SelectTrigger aria-label="Status" title={lockedHint} className={pillTriggerClass}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -157,6 +164,8 @@ function PanelFields({ feature, onClose }: { feature: FeatureWithDocs; onClose: 
             <Input
               id="feature-start-date"
               type="date"
+              disabled={!canEdit}
+              title={lockedHint}
               value={startDate}
               onChange={(e) => {
                 setStartDate(e.target.value);
@@ -172,6 +181,8 @@ function PanelFields({ feature, onClose }: { feature: FeatureWithDocs; onClose: 
             <Input
               id="feature-end-date"
               type="date"
+              disabled={!canEdit}
+              title={lockedHint}
               value={endDate}
               onChange={(e) => {
                 setEndDate(e.target.value);
@@ -191,15 +202,17 @@ function PanelFields({ feature, onClose }: { feature: FeatureWithDocs; onClose: 
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <Label className="text-xs font-medium text-muted-ink">Docs</Label>
-          <Button
-            ref={newDocTriggerRef}
-            variant="outline"
-            size="sm"
-            className="rounded-full"
-            onClick={() => setNewDocOpen(true)}
-          >
-            New doc
-          </Button>
+          {canEdit ? (
+            <Button
+              ref={newDocTriggerRef}
+              variant="outline"
+              size="sm"
+              className="rounded-full"
+              onClick={() => setNewDocOpen(true)}
+            >
+              New doc
+            </Button>
+          ) : null}
         </div>
         {feature.documents.length === 0 ? (
           <p className="rounded-xl border border-dashed border-line-dash px-3 py-4 text-center text-sm text-muted-ink">
@@ -238,12 +251,14 @@ function PanelFields({ feature, onClose }: { feature: FeatureWithDocs; onClose: 
         </Button>
       </div>
 
-      <NewDocDialog
-        feature={feature}
-        open={newDocOpen}
-        onOpenChange={setNewDocOpen}
-        returnFocusRef={newDocTriggerRef}
-      />
+      {canEdit ? (
+        <NewDocDialog
+          feature={feature}
+          open={newDocOpen}
+          onOpenChange={setNewDocOpen}
+          returnFocusRef={newDocTriggerRef}
+        />
+      ) : null}
     </div>
   );
 }

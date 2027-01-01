@@ -162,3 +162,17 @@ describe('IntakeBlock', () => {
     expect(localStorage.getItem(intakeUrlKey('p-test'))).toBeNull();
   });
 });
+
+describe('IntakeBlock for a viewer', () => {
+  it('explains who can make a link instead of showing the form', async () => {
+    server.use(
+      http.get('/api/projects', () =>
+        HttpResponse.json([{ id: 'p-test', name: 'Test Project', role: 'viewer' }]),
+      ),
+    );
+    renderIntakeBlock();
+    expect(await screen.findByText(/editors and owners can create the link/i)).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('textbox')).toBeNull();
+  });
+});

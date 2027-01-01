@@ -7,7 +7,7 @@ import {
   type FeatureWithDocs,
 } from '@productmap/shared';
 import { useArchiveFeature, useFeature, useUpdateFeature } from '@/lib/api';
-import { useCanEdit } from '@/lib/project';
+import { READ_ONLY_HINT, useCanEdit } from '@/lib/project';
 import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Input, Label, Skeleton } from '@productmap/ui';
 import { HorizonBadge, HORIZON_LABELS } from '@/components/HorizonBadge';
 import { STATUS_LABELS } from '@/components/StatusBadge';
@@ -66,9 +66,6 @@ export default function FeaturePage() {
 
 const pillTriggerClass =
   'rounded-full border-transparent bg-inset px-4 transition-colors duration-150 ease-out hover:bg-wash';
-
-/** Hover hint shown on content controls left visible-but-locked for viewers. */
-const READ_ONLY_HINT = 'Read-only — you have viewer access.';
 
 function FeatureBody({ feature }: { feature: FeatureWithDocs }) {
   const navigate = useNavigate();
