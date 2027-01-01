@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Search, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { apiErrorMessage, useDashboard, useArchivedProjects, useRestoreProject, usePurgeProject } from '@/lib/api';
+import { useEditsAnyProject } from '@/lib/project';
 import { Skeleton, Button } from '@productmap/ui';
 import MyProjects from '@/components/dashboard/MyProjects';
 import NextActions from '@/components/dashboard/NextActions';
@@ -27,17 +28,23 @@ function DashboardSkeleton() {
 }
 
 function EmptyState() {
+  const canStart = useEditsAnyProject();
   return (
     <div className="mx-auto max-w-md py-24 text-center" data-testid="dashboard-empty">
       <h1 className="font-display text-2xl font-bold text-ink">Welcome to ProductMap</h1>
       <p className="mt-2 text-sm text-muted-ink">
-        You’re not part of any projects yet. Create one to start mapping your roadmap.
+        You’re not part of any projects yet.{' '}
+        {canStart
+          ? 'Create one to start mapping your roadmap.'
+          : 'Ask an admin or a project owner to add you.'}
       </p>
-      <Button asChild className="mt-6">
-        <Link to="?new=1">
-          <Plus className="h-4 w-4" aria-hidden /> New project
-        </Link>
-      </Button>
+      {canStart ? (
+        <Button asChild className="mt-6">
+          <Link to="?new=1">
+            <Plus className="h-4 w-4" aria-hidden /> New project
+          </Link>
+        </Button>
+      ) : null}
     </div>
   );
 }

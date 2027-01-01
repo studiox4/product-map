@@ -69,32 +69,45 @@ function WorkspaceForm({ product }: { product: Project }) {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="workspace-name">Product name</Label>
-            <Input
-              id="workspace-name"
-              readOnly={!isOwner}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="max-w-md rounded-xl"
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="workspace-vision">Vision</Label>
-            <Input
-              id="workspace-vision"
-              readOnly={!isOwner}
-              value={vision}
-              onChange={(e) => setVision(e.target.value)}
-              placeholder={isOwner ? 'What is this product for?' : 'No vision yet'}
-              className="max-w-xl rounded-xl"
-            />
-          </div>
           {isOwner ? (
-            <Button onClick={save} disabled={!dirty || updateProduct.isPending}>
-              Save changes
-            </Button>
-          ) : null}
+            <>
+              <div className="space-y-2">
+                <Label htmlFor="workspace-name">Product name</Label>
+                <Input
+                  id="workspace-name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="max-w-md rounded-xl"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="workspace-vision">Vision</Label>
+                <Input
+                  id="workspace-vision"
+                  value={vision}
+                  onChange={(e) => setVision(e.target.value)}
+                  placeholder="What is this product for?"
+                  className="max-w-xl rounded-xl"
+                />
+              </div>
+              <Button onClick={save} disabled={!dirty || updateProduct.isPending}>
+                Save changes
+              </Button>
+            </>
+          ) : (
+            <dl className="space-y-4">
+              <div className="space-y-1">
+                <dt className="text-sm font-medium text-ink">Product name</dt>
+                <dd className="break-words text-sm text-body-ink">{product.name}</dd>
+              </div>
+              <div className="space-y-1">
+                <dt className="text-sm font-medium text-ink">Vision</dt>
+                <dd className="max-w-xl break-words text-sm text-body-ink">
+                  {product.vision || 'No vision yet.'}
+                </dd>
+              </div>
+            </dl>
+          )}
         </CardContent>
       </Card>
 

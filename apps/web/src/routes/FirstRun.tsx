@@ -1,16 +1,60 @@
 import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { Map } from 'lucide-react';
-import { useCreateProject, apiErrorMessage } from '@/lib/api';
+import { useCreateProject, useLogout, apiErrorMessage } from '@/lib/api';
+import { useEditsAnyProject } from '@/lib/project';
 import { Button, Input, Label, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@productmap/ui';
 
 /**
- * First-run gate (shown by AuthedShell when the caller has no memberships).
+ * First-run gate (shown by AuthedShell when the caller has no active project).
+ * Admins, and people who can edit an archived project, get the form. Everyone
+ * else is told who can add them.
+ */
+export default function FirstRun() {
+  const canStart = useEditsAnyProject();
+  if (canStart === undefined) return null;
+  return canStart ? <CreateFirstProject /> : <WaitingToBeAdded />;
+}
+
+function WaitingToBeAdded() {
+  const logout = useLogout();
+  return (
+    <div className="mx-auto mt-24 max-w-md">
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-2 text-action">
+            <Map className="h-5 w-5" aria-hidden />
+            <span className="font-display text-sm font-semibold">ProductMap</span>
+          </div>
+          <CardTitle>You're not in a project yet</CardTitle>
+          <CardDescription>
+            Ask an admin or a project owner to add you, using the email you signed in with. Then
+            reload this page.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap gap-2">
+          <Button onClick={() => window.location.reload()}>Reload</Button>
+          <Button
+            variant="outline"
+            disabled={logout.isPending}
+            onClick={() =>
+              logout.mutate(undefined, { onSettled: () => window.location.assign('/login') })
+            }
+          >
+            Sign out
+          </Button>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+/**
  * Creates the caller's first project; on success useCreateProject invalidates
  * the ['projects'] query, the ActiveProjectProvider re-selects, and the app
  * renders the shell normally.
  */
-export default function FirstRun() {
+function CreateFirstProject() {
   const create = useCreateProject();
   const [name, setName] = useState('');
 

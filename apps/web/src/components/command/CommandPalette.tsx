@@ -166,8 +166,7 @@ function PaletteContent({
     setSearch('');
   };
 
-  const submitCreateFeature = (horizon: Horizon) => {
-    const title = search.trim();
+  const submitCreateFeature = (horizon: Horizon, title = search.trim()) => {
     if (!title || createFeature.isPending) return;
     createFeature.mutate(
       { title, horizon },
@@ -227,6 +226,13 @@ function PaletteContent({
           if (e.key === 'Backspace' && search === '' && page) {
             e.preventDefault();
             setPage(null);
+          }
+          // cmdk marks the Create row as picked a moment after the text changes,
+          // and ignores Enter until then. There is only one thing to do here, so
+          // do it without waiting. preventDefault stops cmdk from doing it again.
+          if (e.key === 'Enter' && page?.kind === 'create-feature' && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            submitCreateFeature(page.horizon, e.currentTarget.value.trim());
           }
         }}
       />

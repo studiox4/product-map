@@ -137,7 +137,8 @@ test.describe('as a viewer', () => {
 
   test('settings show what others set, and templates open to read', async ({}, info) => {
     await page.goto('/app/settings/workspace');
-    await expect(page.getByLabel('Product name')).toHaveAttribute('readonly', '');
+    await expect(page.getByText('Product name', { exact: true })).toBeVisible();
+    await expect(page.locator('main').getByRole('textbox')).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Export workspace' })).toBeVisible();
     for (const name of [/save/i, /create share link/i, /create intake link/i, /reset demo data/i]) {
       await expect(page.getByRole('button', { name })).toHaveCount(0);
@@ -155,6 +156,15 @@ test.describe('as a viewer', () => {
     await expect(page.getByLabel('Document body')).toHaveAttribute('contenteditable', 'false');
   });
 
+  test('a new project is not on offer', async () => {
+    await page.goto('/app?new=1');
+    await page.getByRole('button', { name: /switch project/i }).first().click();
+    await expect(page.getByRole('menuitem').first()).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: 'New project…' })).toHaveCount(0);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+  });
+
   test('the command palette finds things and changes none', async () => {
     await page.goto('/app/board');
     await expect(page.getByTestId('column-now')).toBeVisible();
@@ -166,7 +176,7 @@ test.describe('as a viewer', () => {
   });
 });
 
-test('the server refuses a viewer who tries to change a template', async ({ browser }) => {
+test('the server refuses a viewer who tries to change a template or start a project', async ({ browser }) => {
   const viewer = await signInAs(browser, 'viewer');
   const list = await viewer.request.get('/api/templates');
   expect(list.ok()).toBe(true);
@@ -175,6 +185,9 @@ test('the server refuses a viewer who tries to change a template', async ({ brow
     data: { name: 'Changed by a viewer' },
   });
   expect(rename.status()).toBe(403);
+  // Owning a project would let them change the templates after all.
+  const start = await viewer.request.post('/api/projects', { data: { name: 'A viewer was here' } });
+  expect(start.status()).toBe(403);
   await viewer.context().close();
 
   const editor = await signInAs(browser, 'editor');

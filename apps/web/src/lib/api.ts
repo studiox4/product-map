@@ -2072,8 +2072,9 @@ export function useUpdateNotificationPref() {
 // ============================================================================
 
 /** GET /api/projects?archived=1 — the user's archived projects, each with their role in it. */
-export function useArchivedProjects() {
+export function useArchivedProjects({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
+    enabled,
     queryKey: ['projects', 'archived'] as const,
     queryFn: () => fetchJson<(Project & { role: MemberRole })[]>('/api/projects?archived=1'),
   });

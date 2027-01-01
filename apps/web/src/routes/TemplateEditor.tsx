@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { ArrowLeft, Info, Loader2, Check, AlertCircle } from 'lucide-react';
 import type { Template } from '@productmap/shared';
 import { useTemplates, useUpdateTemplate, apiErrorMessage } from '@/lib/api';
-import { useCanEditTemplates } from '@/lib/project';
+import { useEditsAnyProject } from '@/lib/project';
 import { appRoutes } from '@/lib/routes';
 import { DocTypeChip } from '@/components/DocTypeChip';
 import { Editor } from '@/components/editor/Editor';
@@ -48,7 +48,7 @@ function TemplateEditorSkeleton() {
 
 function TemplateChrome({ template }: { template: Template }) {
   const updateTemplate = useUpdateTemplate();
-  const canEdit = useCanEditTemplates();
+  const canEdit = useEditsAnyProject() === true;
   const { mutateAsync: patchTemplate, mutate: patchFireAndForget } = updateTemplate;
 
   const [name, setName] = useState(template.name);

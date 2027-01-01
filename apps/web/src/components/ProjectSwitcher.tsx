@@ -1,17 +1,18 @@
 import { Link } from 'react-router-dom';
 import { Check, ChevronDown, Plus } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, cn } from '@productmap/ui';
-import { useActiveProject } from '@/lib/project';
+import { useActiveProject, useEditsAnyProject } from '@/lib/project';
 import { appRoutes } from '@/lib/routes';
 
 /**
  * Nav project switcher. Trigger shows the active project's name; the menu lists
  * the caller's projects (switching the active one on click) plus a "New
- * project…" affordance. Renders nothing when the caller has no projects — the
+ * project…" affordance for people who can start one. Renders nothing when the caller has no projects — the
  * first-run gate (AuthedShell) handles that case.
  */
 export function ProjectSwitcher() {
   const { projectId, projects, setProjectId } = useActiveProject();
+  const canStart = useEditsAnyProject();
 
   if (projects.length === 0) return null;
 
@@ -40,13 +41,17 @@ export function ProjectSwitcher() {
             <span className="truncate">{p.name}</span>
           </DropdownMenuItem>
         ))}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem asChild className="cursor-pointer">
-          <Link to={`${appRoutes.dashboard}?new=1`}>
-            <Plus className="h-3.5 w-3.5" aria-hidden />
-            New project…
-          </Link>
-        </DropdownMenuItem>
+        {canStart ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild className="cursor-pointer">
+              <Link to={`${appRoutes.dashboard}?new=1`}>
+                <Plus className="h-3.5 w-3.5" aria-hidden />
+                New project…
+              </Link>
+            </DropdownMenuItem>
+          </>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );

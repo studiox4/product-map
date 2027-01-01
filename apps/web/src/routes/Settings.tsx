@@ -33,7 +33,7 @@ export function SettingsPage() {
         <h1 className="font-display text-2xl font-bold tracking-tight text-ink">Settings</h1>
       </header>
       <div className="flex flex-col gap-8 md:flex-row">
-        <nav aria-label="Settings sections" className="flex shrink-0 gap-1.5 md:w-44 md:flex-col">
+        <nav aria-label="Settings sections" className="flex shrink-0 flex-wrap gap-1.5 md:w-44 md:flex-col md:flex-nowrap">
           {tabs.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}

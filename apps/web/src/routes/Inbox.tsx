@@ -118,7 +118,7 @@ export default function Inbox() {
         ) : null}
       </div>
 
-      <div className="flex items-center gap-1.5" role="group" aria-label="Filter by status">
+      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by status">
         {FILTERS.map(({ value, label }) => (
           <button
             key={label}

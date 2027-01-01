@@ -13,6 +13,12 @@ vi.mock('sonner', () => ({
 }));
 import { toast } from 'sonner';
 
+const access = vi.hoisted(() => ({ canStart: true }));
+vi.mock('@/lib/project', async (original) => ({
+  ...(await original<typeof import('@/lib/project')>()),
+  useEditsAnyProject: () => access.canStart,
+}));
+
 function fixture(overrides: Partial<DashboardResponse> = {}): DashboardResponse {
   return {
     projects: [
@@ -74,7 +80,7 @@ function renderDashboard() {
 }
 
 beforeAll(() => server.listen());
-afterEach(() => { server.resetHandlers(); cleanup(); payload = fixture(); archivedPayload = []; vi.clearAllMocks(); });
+afterEach(() => { server.resetHandlers(); cleanup(); payload = fixture(); archivedPayload = []; access.canStart = true; vi.clearAllMocks(); });
 afterAll(() => server.close());
 
 describe('Dashboard', () => {
@@ -101,6 +107,15 @@ describe('Dashboard', () => {
     payload = fixture({ projects: [], nextActions: [], myWork: [], activity: [] });
     renderDashboard();
     expect(await screen.findByTestId('dashboard-empty')).toBeTruthy();
+    expect(screen.getByRole('link', { name: /new project/i })).toBeTruthy();
+  });
+
+  it('the empty state points someone who cannot start a project to an admin', async () => {
+    access.canStart = false;
+    payload = fixture({ projects: [], nextActions: [], myWork: [], activity: [] });
+    renderDashboard();
+    expect(await screen.findByText(/ask an admin or a project owner/i)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /new project/i })).toBeNull();
   });
 
   it('optimistically toggles a favorite pin', async () => {

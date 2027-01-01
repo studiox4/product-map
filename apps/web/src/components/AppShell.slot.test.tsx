@@ -8,6 +8,7 @@ import { slotRegistry } from '@productmap/sdk';
 vi.mock('@/lib/project', () => ({
   useActiveProject: () => ({ projects: [{ id: 'p1', slug: 'p1', name: 'P1' }], projectId: 'p1' }),
   useProjectId: () => 'p1',
+  useEditsAnyProject: () => true,
 }));
 vi.mock('@/lib/api', () => ({
   useAiStatus: () => ({ data: { enabled: false } }),

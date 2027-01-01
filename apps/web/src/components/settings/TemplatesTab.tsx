@@ -12,7 +12,7 @@ import {
   useSetDefaultTemplate,
   useTemplates,
 } from '@/lib/api';
-import { useCanEditTemplates } from '@/lib/project';
+import { useEditsAnyProject } from '@/lib/project';
 import { appRoutes } from '@/lib/routes';
 import { DocTypeChip } from '@/components/DocTypeChip';
 import { Button, Input, Skeleton, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@productmap/ui';
@@ -189,7 +189,7 @@ export function TemplatesTab() {
   const navigate = useNavigate();
   const templatesQuery = useTemplates({ includeArchived: true });
   const restore = useArchiveTemplate();
-  const canEdit = useCanEditTemplates();
+  const canEdit = useEditsAnyProject() === true;
   const [showArchived, setShowArchived] = useState(false);
 
   const { groups, archived } = useMemo(() => {

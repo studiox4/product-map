@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useCreateProject, apiErrorMessage } from '@/lib/api';
-import { useActiveProject } from '@/lib/project';
+import { useActiveProject, useEditsAnyProject } from '@/lib/project';
 import { appRoutes } from '@/lib/routes';
 import { Button, Input, Label, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@productmap/ui';
 
@@ -11,11 +11,12 @@ import { Button, Input, Label, Dialog, DialogContent, DialogDescription, DialogF
  * "New project…" link). On success the new project becomes active and the
  * `new` param is cleared; the ['projects'] invalidation re-lists. First-run
  * (zero-project) users get FirstRun instead — this only fires for callers who
- * already have at least one project.
+ * already have at least one project. Stays shut for people who can't start one.
  */
 export function NewProjectDialog() {
   const [params, setParams] = useSearchParams();
-  const open = params.get('new') === '1';
+  const canStart = useEditsAnyProject() === true;
+  const open = canStart && params.get('new') === '1';
   const navigate = useNavigate();
   const { setProjectId } = useActiveProject();
   const create = useCreateProject();

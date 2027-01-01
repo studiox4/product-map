@@ -155,24 +155,25 @@ describe('WorkspaceTab by role', () => {
       ),
     );
   }
-  const readOnly = (name: string) =>
-    (screen.getByRole('textbox', { name }) as HTMLInputElement).readOnly;
 
   it('an owner can change the name and vision, but not reset the install', async () => {
     asMember('owner');
     renderTab();
-    await screen.findByRole('textbox', { name: 'Product name' });
-    expect(readOnly('Product name')).toBe(false);
+    expect(await screen.findByRole('textbox', { name: 'Product name' })).toBeTruthy();
+    expect(screen.getByRole('textbox', { name: 'Vision' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Reset demo data' })).toBeNull();
   });
 
-  it('an editor reads the name and vision, and can still make links', async () => {
+  it('an editor reads the name and vision as text, and can still make links', async () => {
     asMember('editor');
     renderTab();
-    await screen.findByRole('textbox', { name: 'Product name' });
-    expect(readOnly('Product name')).toBe(true);
-    expect(readOnly('Vision')).toBe(true);
+    expect((await screen.findByText('Product name')).nextElementSibling?.textContent).toBe(
+      'ProductMap',
+    );
+    expect(screen.getByText('Vision').nextElementSibling?.textContent).toBe('See the whole map.');
+    expect(screen.queryByRole('textbox', { name: 'Product name' })).toBeNull();
+    expect(screen.queryByRole('textbox', { name: 'Vision' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Create share link' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Create intake link' })).toBeTruthy();
@@ -182,7 +183,7 @@ describe('WorkspaceTab by role', () => {
     asMember('viewer');
     renderTab();
     expect(await screen.findByRole('link', { name: /export workspace/i })).toBeTruthy();
-    expect(readOnly('Product name')).toBe(true);
+    expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.queryByRole('button')).toBeNull();
     expect(screen.queryByRole('checkbox')).toBeNull();
   });
