@@ -247,6 +247,38 @@ describe('CommandPalette', () => {
     expect(posted).toEqual([expect.objectContaining({ title: 'Typed fast', horizon: 'later' })]);
   });
 
+  it('creates one feature however fast Enter is pressed again, and can retry after an error', async () => {
+    let posts = 0;
+    server.use(
+      http.post(`/api/projects/${TEST_PROJECT_ID}/features`, () => {
+        posts += 1;
+        return posts === 1
+          ? HttpResponse.json({ error: 'internal' }, { status: 500 })
+          : HttpResponse.json(makeFeature({ id: 'f-new', title: 'Once' }), { status: 201 });
+      }),
+    );
+    renderHarness();
+    await user().type(await openPalette(), 'new feature in later');
+    await user().click(await screen.findByText(/New feature in Later…/));
+    const titleInput = await screen.findByPlaceholderText(/created in Later/i);
+    await user().type(titleInput, 'Once');
+    const pressTwice = () => {
+      for (let i = 0; i < 2; i++) {
+        titleInput.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+        );
+      }
+    };
+    pressTwice();
+    await waitFor(() => expect(posts).toBe(1));
+    await new Promise((r) => setTimeout(r, 100));
+    expect(posts).toBe(1);
+
+    pressTwice();
+    expect(await screen.findByText('feature page')).toBeTruthy();
+    expect(posts).toBe(2);
+  });
+
   it('shows recents in order, most recent first, capped at 5', async () => {
     recordRecent({ kind: 'feature', id: 'f1', title: 'Rich markdown editor' });
     recordRecent({ kind: 'doc', id: 'd1', title: 'Editor PRD' });
