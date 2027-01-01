@@ -192,7 +192,7 @@ function SlugCard({ projectId, name, slug }: { projectId: string; name: string; 
               </p>
             ) : null}
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button type="submit" disabled={updateProject.isPending || !valid} variant="secondary">
               Save URL
             </Button>
@@ -343,8 +343,8 @@ function MemberRow({
   }
 
   return (
-    <li className="flex items-center gap-3 py-3">
-      <div className="min-w-0 flex-1">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
+      <div className="min-w-0 flex-1 basis-40">
         <p className="truncate text-sm font-medium text-ink">{member.name}</p>
         {!isOwner ? <p className="text-xs text-muted-ink capitalize">{member.role}</p> : null}
       </div>

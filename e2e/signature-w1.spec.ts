@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { getFeatureByTitle, getProjectId } from './helpers';
+import { getFeatureByTitle, getFeatures, getProjectId } from './helpers';
 
 // Signature set Wave 1 (docs/superpowers/specs/2026-06-10-signature-set-design.md)
 // W1-1 — theme toggle cycles light/dark/system, persists, dark actually applied.

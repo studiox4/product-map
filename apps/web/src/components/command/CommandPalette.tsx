@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { matchPath, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
@@ -161,13 +161,21 @@ function PaletteContent({
     navigateWithTransition(() => navigate(to));
   };
 
+  // What was last sent, so that a second or held Enter can't send it again. A
+  // ref, because isPending is a render behind, and is false again while the
+  // palette fades out after the feature is made.
+  const sent = useRef<string | null>(null);
+
   const openPage = (next: PalettePage) => {
+    sent.current = null;
     setPage(next);
     setSearch('');
   };
 
   const submitCreateFeature = (horizon: Horizon, title = search.trim()) => {
-    if (!title || createFeature.isPending) return;
+    const key = `${horizon}:${title}`;
+    if (!title || createFeature.isPending || sent.current === key) return;
+    sent.current = key;
     createFeature.mutate(
       { title, horizon },
       {
@@ -175,7 +183,10 @@ function PaletteContent({
           recordRecent({ kind: 'feature', id: feature.id, title: feature.title });
           go(appRoutes.feature(feature.id));
         },
-        onError: () => toast.error(`Couldn't create '${title}'`),
+        onError: () => {
+          sent.current = null;
+          toast.error(`Couldn't create '${title}'`);
+        },
       },
     );
   };
